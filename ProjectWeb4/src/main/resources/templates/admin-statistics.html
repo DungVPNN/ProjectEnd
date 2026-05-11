@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Thống kê — HealthCareVN Admin</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:ital,wght@0,600;1,300&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        :root{
+            --teal-600:#0F6E56;--teal-400:#1D9E75;--teal-50:#E1F5EE;--teal-100:#9FE1CB;
+            --gray-50:#F1EFE8;--gray-100:#D3D1C7;--gray-400:#888780;--gray-800:#444441;--gray-900:#2C2C2A;
+            --amber-50:#FAEEDA;--amber-600:#854F0B;
+            --blue-50:#E6F1FB;--blue-600:#185FA5;
+            --red-50:#FCEBEB;--red-600:#A32D2D;
+            --purple-50:#F0EAFA;--purple-600:#6B35B5;
+        }
+        body{font-family:'DM Sans',sans-serif;background:#f0f4f0;color:var(--gray-900);min-height:100vh}
+
+        /* ── Topbar ── */
+        .topbar{background:var(--teal-600);padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+        .topbar-brand{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:600;color:#fff}
+        .topbar-nav a{color:rgba(255,255,255,.75);text-decoration:none;font-size:.88rem;font-weight:500;padding:6px 14px;border-radius:8px}
+        .topbar-nav a:hover,.topbar-nav a.active{color:#fff;background:rgba(255,255,255,.15)}
+        .topbar-right a{color:#fff;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);padding:6px 14px;border-radius:8px;text-decoration:none;font-size:.85rem}
+
+        /* ── Layout ── */
+        .page{max-width:1300px;margin:0 auto;padding:2rem 1.5rem}
+        h1{font-family:'Fraunces',serif;font-size:1.7rem;margin-bottom:.3rem}
+        .sub{color:var(--gray-400);font-size:.9rem;margin-bottom:1.5rem}
+
+        /* ── Filter bar ── */
+        .filter-bar{background:#fff;border-radius:12px;border:1px solid var(--gray-100);padding:1rem 1.5rem;display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;margin-bottom:1.5rem}
+        .filter-group{display:flex;flex-direction:column;gap:.3rem}
+        .filter-group label{font-size:.75rem;font-weight:500;color:var(--gray-400);text-transform:uppercase;letter-spacing:.4px}
+        .filter-group input[type=date],
+        .filter-group select{padding:8px 12px;border:1.5px solid var(--gray-100);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.88rem;outline:none;color:var(--gray-900)}
+        .filter-group input:focus,.filter-group select:focus{border-color:var(--teal-600)}
+        .btn-filter{background:var(--teal-600);color:#fff;border:none;padding:9px 20px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:.2s;align-self:flex-end}
+        .btn-filter:hover{background:#0a5c48}
+
+        /* ── Summary cards ── */
+        .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1.5rem}
+        .stat-card{background:#fff;border-radius:14px;border:1px solid var(--gray-100);padding:1.25rem 1.5rem;position:relative;overflow:hidden}
+        .stat-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;border-radius:4px 0 0 4px}
+        .stat-card.teal::before{background:var(--teal-600)}
+        .stat-card.amber::before{background:var(--amber-600)}
+        .stat-card.blue::before{background:var(--blue-600)}
+        .stat-card.purple::before{background:var(--purple-600)}
+        .stat-card.red::before{background:var(--red-600)}
+        .stat-icon{font-size:1.6rem;margin-bottom:.5rem}
+        .stat-label{font-size:.75rem;font-weight:500;text-transform:uppercase;letter-spacing:.4px;color:var(--gray-400);margin-bottom:.3rem}
+        .stat-value{font-size:1.7rem;font-weight:700;line-height:1.1}
+        .stat-card.teal .stat-value{color:var(--teal-600)}
+        .stat-card.amber .stat-value{color:var(--amber-600)}
+        .stat-card.blue .stat-value{color:var(--blue-600)}
+        .stat-card.purple .stat-value{color:var(--purple-600)}
+        .stat-card.red .stat-value{color:var(--red-600)}
+        .stat-sub{font-size:.78rem;color:var(--gray-400);margin-top:.25rem}
+
+        /* ── Charts grid ── */
+        .charts-grid{display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-bottom:1.5rem}
+        .charts-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-bottom:1.5rem}
+
+        .chart-card{background:#fff;border-radius:14px;border:1px solid var(--gray-100);padding:1.5rem;overflow:hidden}
+        .chart-title{font-size:.92rem;font-weight:600;color:var(--gray-900);margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+        .chart-title .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+        .chart-title .dot-teal{background:var(--teal-600)}
+        .chart-title .dot-amber{background:var(--amber-600)}
+        .chart-title .dot-blue{background:var(--blue-600)}
+        .chart-wrap{position:relative;height:240px}
+        .chart-wrap.small{height:200px}
+
+        /* ── Tables ── */
+        .table-card{background:#fff;border-radius:14px;border:1px solid var(--gray-100);overflow:hidden;margin-bottom:1.5rem}
+        .table-header{padding:1.1rem 1.5rem;border-bottom:1px solid var(--gray-100)}
+        .table-header h2{font-size:.95rem;font-weight:600}
+        table{width:100%;border-collapse:collapse}
+        thead th{padding:.65rem 1.25rem;text-align:left;font-size:.75rem;font-weight:500;text-transform:uppercase;letter-spacing:.3px;color:var(--gray-400);background:var(--gray-50);border-bottom:1px solid var(--gray-100)}
+        tbody tr{border-bottom:1px solid var(--gray-50)}
+        tbody tr:last-child{border-bottom:none}
+        tbody tr:hover{background:var(--gray-50)}
+        td{padding:.75rem 1.25rem;font-size:.88rem;color:var(--gray-800)}
+        td.num{font-weight:600;color:var(--gray-900)}
+        td.money{font-weight:700;color:var(--teal-600)}
+
+        /* rank badge */
+        .rank{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700}
+        .rank-1{background:#FFD700;color:#7A5900}
+        .rank-2{background:#C0C0C0;color:#4A4A4A}
+        .rank-3{background:#CD7F32;color:#fff}
+        .rank-n{background:var(--gray-100);color:var(--gray-600)}
+
+        /* appt status pills */
+        .pill-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem}
+        .pill{display:inline-flex;align-items:center;gap:.35rem;padding:4px 12px;border-radius:20px;font-size:.78rem;font-weight:500}
+        .pill-blue{background:var(--blue-50);color:var(--blue-600)}
+        .pill-amber{background:var(--amber-50);color:var(--amber-600)}
+        .pill-teal{background:var(--teal-50);color:var(--teal-600)}
+        .pill-red{background:var(--red-50);color:var(--red-600)}
+
+        @media(max-width:900px){
+            .charts-grid,.charts-grid-3{grid-template-columns:1fr}
+        }
+    </style>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-brand">HealthCareVN</div>
+    <nav class="topbar-nav">
+        <a th:href="@{/admin/medicines}">Thuốc</a>
+        <a th:href="@{/admin/payments}">Thanh toán</a>
+        <a th:href="@{/admin/statistics}" class="active">Thống kê</a>
+        <a th:href="@{/admin/dispense}">Cấp phát</a>
+    </nav>
+    <div class="topbar-right">
+        <a th:href="@{/logout}">Đăng xuất</a>
+    </div>
+</header>
+
+<div class="page">
+    <h1>Báo cáo & Thống kê</h1>
+    <p class="sub">Tổng quan hoạt động phòng khám theo khoảng thời gian.</p>
+
+    <!-- ── Filter ── -->
+    <form method="get" th:action="@{/admin/statistics}" class="filter-bar">
+        <div class="filter-group">
+            <label>Từ ngày</label>
+            <input type="date" name="from" th:value="${from}"/>
+        </div>
+        <div class="filter-group">
+            <label>Đến ngày</label>
+            <input type="date" name="to" th:value="${to}"/>
+        </div>
+        <div class="filter-group">
+            <label>Nhóm theo</label>
+            <select name="mode">
+                <option value="day"   th:selected="${mode=='day'}">Ngày</option>
+                <option value="month" th:selected="${mode=='month'}">Tháng</option>
+            </select>
+        </div>
+        <button type="submit" class="btn-filter">Xem báo cáo</button>
+    </form>
+
+    <!-- ── Summary cards ── -->
+    <div class="summary-grid">
+        <div class="stat-card teal">
+            <div class="stat-icon">💰</div>
+            <div class="stat-label">Doanh thu (đã thu)</div>
+            <div class="stat-value"
+                 th:text="${#numbers.formatDecimal(summary.totalRevenue,1,'COMMA',0,'POINT') + ' ₫'}">0 ₫</div>
+            <div class="stat-sub" th:text="${summary.totalPaid + ' đơn đã thanh toán'}">0 đơn</div>
+        </div>
+        <div class="stat-card blue">
+            <div class="stat-icon">📅</div>
+            <div class="stat-label">Tổng lịch hẹn</div>
+            <div class="stat-value" th:text="${summary.apptTotal}">0</div>
+            <div class="pill-row">
+                <span class="pill pill-blue" th:text="'Chờ: ' + ${summary.apptScheduled}">0</span>
+                <span class="pill pill-amber" th:text="'Đang: ' + ${summary.apptInProgress}">0</span>
+                <span class="pill pill-teal" th:text="'Xong: ' + ${summary.apptCompleted}">0</span>
+                <span class="pill pill-red" th:text="'Huỷ: ' + ${summary.apptCancelled}">0</span>
+            </div>
+        </div>
+        <div class="stat-card purple">
+            <div class="stat-icon">🧑‍🦱</div>
+            <div class="stat-label">Tổng bệnh nhân</div>
+            <div class="stat-value" th:text="${summary.totalPatients}">0</div>
+            <div class="stat-sub">Đã đăng ký hệ thống</div>
+        </div>
+        <div class="stat-card amber">
+            <div class="stat-icon">👨‍⚕️</div>
+            <div class="stat-label">Tổng bác sĩ</div>
+            <div class="stat-value" th:text="${summary.totalDoctors}">0</div>
+            <div class="stat-sub">Đang công tác</div>
+        </div>
+    </div>
+
+    <!-- ── Charts row 1: Revenue + Appointments ── -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <div class="chart-title"><span class="dot dot-teal"></span> Doanh thu thanh toán</div>
+            <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+            <div class="chart-title"><span class="dot dot-blue"></span> Lịch hẹn theo ngày</div>
+            <div class="chart-wrap"><canvas id="apptChart"></canvas></div>
+        </div>
+    </div>
+
+    <!-- ── Charts row 2: Medicine revenue + Top medicines pie ── -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <div class="chart-title"><span class="dot dot-amber"></span> Doanh thu thuốc theo ngày</div>
+            <div class="chart-wrap"><canvas id="medicineRevenueChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+            <div class="chart-title"><span class="dot dot-amber"></span> Top thuốc bán chạy (SL)</div>
+            <div class="chart-wrap"><canvas id="topMedChart"></canvas></div>
+        </div>
+    </div>
+
+    <!-- ── Table: Top medicines ── -->
+    <div class="table-card">
+        <div class="table-header"><h2>🏆 Top thuốc bán chạy</h2></div>
+        <div th:if="${topMedicines.isEmpty()}" style="text-align:center;padding:2rem;color:var(--gray-400)">Chưa có dữ liệu trong khoảng này.</div>
+        <table th:if="${!topMedicines.isEmpty()}">
+            <thead><tr><th>#</th><th>Tên thuốc</th><th>Số lượng bán</th><th>Doanh thu thuốc</th></tr></thead>
+            <tbody>
+            <tr th:each="med, i : ${topMedicines}">
+                <td>
+                    <span th:if="${i.index==0}" class="rank rank-1">1</span>
+                    <span th:if="${i.index==1}" class="rank rank-2">2</span>
+                    <span th:if="${i.index==2}" class="rank rank-3">3</span>
+                    <span th:if="${i.index>2}"  class="rank rank-n" th:text="${i.index+1}">4</span>
+                </td>
+                <td class="num" th:text="${med.name}">--</td>
+                <td class="num" th:text="${med.qty}">0</td>
+                <td class="money" th:text="${#numbers.formatDecimal(med.revenue,1,'COMMA',0,'POINT') + ' ₫'}">0 ₫</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ── Table: Top doctors ── -->
+    <div class="table-card">
+        <div class="table-header"><h2>👨‍⚕️ Bác sĩ hoạt động nhiều nhất</h2></div>
+        <div th:if="${topDoctors.isEmpty()}" style="text-align:center;padding:2rem;color:var(--gray-400)">Chưa có dữ liệu.</div>
+        <table th:if="${!topDoctors.isEmpty()}">
+            <thead><tr><th>#</th><th>Bác sĩ</th><th>Số ca hoàn thành</th></tr></thead>
+            <tbody>
+            <tr th:each="doc, i : ${topDoctors}">
+                <td>
+                    <span th:if="${i.index==0}" class="rank rank-1">1</span>
+                    <span th:if="${i.index==1}" class="rank rank-2">2</span>
+                    <span th:if="${i.index==2}" class="rank rank-3">3</span>
+                    <span th:if="${i.index>2}"  class="rank rank-n" th:text="${i.index+1}">4</span>
+                </td>
+                <td class="num" th:text="${doc.name}">--</td>
+                <td class="num" th:text="${doc.total}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ── Chart data from Thymeleaf ── -->
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const revenueLabels  = /*[[${revenueChart.labels}]]*/ [];
+    const revenueData    = /*[[${revenueChart.data}]]*/ [];
+    const apptLabels     = /*[[${appointmentsChart.labels}]]*/ [];
+    const apptData       = /*[[${appointmentsChart.data}]]*/ [];
+    const medRevLabels   = /*[[${medicineRevenueChart.labels}]]*/ [];
+    const medRevData     = /*[[${medicineRevenueChart.data}]]*/ [];
+    const topMedNames    = /*[[${topMedicines.![name]}]]*/ [];
+    const topMedQty      = /*[[${topMedicines.![qty]}]]*/ [];
+    /*]]>*/
+
+    const TEAL   = 'rgba(15,110,86,.85)';
+    const TEAL_L = 'rgba(15,110,86,.12)';
+    const AMBER  = 'rgba(133,79,11,.85)';
+    const AMBER_L= 'rgba(133,79,11,.10)';
+    const BLUE   = 'rgba(24,95,165,.85)';
+    const BLUE_L = 'rgba(24,95,165,.10)';
+
+    const baseLineOpts = (labels, data, color, colorL, label, isMoney) => ({
+        type: 'line',
+        data: {
+            labels,
+            datasets: [{
+                label,
+                data,
+                borderColor: color,
+                backgroundColor: colorL,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                borderWidth: 2.5,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => isMoney
+                            ? new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'}).format(ctx.raw)
+                            : ctx.raw + ' lịch hẹn'
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+                y: {
+                    grid: { color: '#F1EFE8' },
+                    ticks: {
+                        font: { size: 11 },
+                        callback: v => isMoney ? (v/1000).toFixed(0)+'k' : v
+                    }
+                }
+            }
+        }
+    });
+
+    // Revenue line chart
+    new Chart(document.getElementById('revenueChart'),
+        baseLineOpts(revenueLabels, revenueData, TEAL, TEAL_L, 'Doanh thu (₫)', true));
+
+    // Appointments bar chart
+    new Chart(document.getElementById('apptChart'), {
+        type: 'bar',
+        data: {
+            labels: apptLabels,
+            datasets: [{ label: 'Lịch hẹn', data: apptData, backgroundColor: BLUE, borderRadius: 5 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { grid: { display: false } }, y: { grid: { color: '#F1EFE8' } } }
+        }
+    });
+
+    // Medicine revenue line
+    new Chart(document.getElementById('medicineRevenueChart'),
+        baseLineOpts(medRevLabels, medRevData, AMBER, AMBER_L, 'Doanh thu thuốc (₫)', true));
+
+    // Top medicines doughnut
+    const PIE_COLORS = ['#0F6E56','#1D9E75','#854F0B','#185FA5','#6B35B5','#A32D2D','#888780','#9FE1CB','#FAEEDA','#E6F1FB'];
+    new Chart(document.getElementById('topMedChart'), {
+        type: 'doughnut',
+        data: {
+            labels: topMedNames,
+            datasets: [{ data: topMedQty, backgroundColor: PIE_COLORS, borderWidth: 2, borderColor: '#fff' }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 10 } },
+                tooltip: { callbacks: { label: ctx => ctx.label + ': ' + ctx.raw + ' viên' } }
+            }
+        }
+    });
+</script>
+</body>
+</html>

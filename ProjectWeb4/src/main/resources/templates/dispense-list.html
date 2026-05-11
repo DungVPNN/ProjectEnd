@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Cấp phát thuốc — HealthCareVN</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:ital,wght@0,600;1,300&display=swap" rel="stylesheet">
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        :root{
+            --teal-600:#0F6E56;--teal-50:#E1F5EE;--teal-100:#9FE1CB;
+            --gray-50:#F1EFE8;--gray-100:#D3D1C7;--gray-400:#888780;--gray-800:#444441;--gray-900:#2C2C2A;
+            --amber-50:#FAEEDA;--amber-600:#854F0B;
+            --red-50:#FCEBEB;--red-400:#E24B4A;--red-600:#A32D2D;
+        }
+        body{font-family:'DM Sans',sans-serif;background:#f0f4f0;color:var(--gray-900);min-height:100vh}
+
+        .topbar{background:var(--teal-600);padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between}
+        .topbar-brand{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:600;color:#fff}
+        .topbar-nav a{color:rgba(255,255,255,.75);text-decoration:none;font-size:.88rem;font-weight:500;padding:6px 14px;border-radius:8px}
+        .topbar-nav a:hover,.topbar-nav a.active{color:#fff;background:rgba(255,255,255,.15)}
+        .topbar-right a{color:#fff;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);padding:6px 14px;border-radius:8px;text-decoration:none;font-size:.85rem}
+
+        .page{max-width:1000px;margin:0 auto;padding:2rem 1.5rem}
+        h1{font-family:'Fraunces',serif;font-size:1.7rem;margin-bottom:.25rem}
+        .sub{color:var(--gray-400);font-size:.9rem;margin-bottom:2rem}
+
+        .alert-error{background:var(--red-50);color:var(--red-600);padding:12px 16px;border-radius:9px;margin-bottom:1rem;font-size:.9rem}
+        .alert-success{background:var(--teal-50);color:var(--teal-600);padding:12px 16px;border-radius:9px;margin-bottom:1rem;font-size:.9rem}
+
+        .summary-bar{display:flex;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap}
+        .summary-chip{background:#fff;border:1px solid var(--gray-100);border-radius:10px;padding:.75rem 1.25rem;font-size:.85rem;color:var(--gray-400)}
+        .summary-chip strong{color:var(--gray-900);font-size:1.2rem;display:block;margin-bottom:2px}
+
+        .order-card{background:#fff;border-radius:14px;border:1px solid var(--gray-100);margin-bottom:1.25rem;overflow:hidden}
+
+        .order-header{
+            padding:1.1rem 1.5rem;background:var(--gray-50);
+            border-bottom:1px solid var(--gray-100);
+            display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;
+        }
+        .order-patient-name{font-weight:600;font-size:1rem;color:var(--gray-900)}
+        .order-patient-meta{font-size:.82rem;color:var(--gray-400);margin-top:3px}
+        .info-chip{font-size:.82rem;color:var(--gray-400)}
+        .info-chip strong{color:var(--gray-800)}
+
+        table{width:100%;border-collapse:collapse}
+        thead th{
+            padding:.65rem 1.25rem;text-align:left;
+            font-size:.75rem;font-weight:500;text-transform:uppercase;letter-spacing:.3px;
+            color:var(--gray-400);background:#fff;border-bottom:1px solid var(--gray-100);
+        }
+        tbody tr{border-bottom:1px solid var(--gray-50)}
+        tbody tr:last-child{border-bottom:none}
+        tbody tr:hover{background:var(--gray-50)}
+        td{padding:.8rem 1.25rem;font-size:.88rem;color:var(--gray-800);vertical-align:middle}
+        .stock-warn{color:var(--amber-600);font-size:.78rem;display:block;margin-top:2px}
+        .stock-err{color:var(--red-600);font-size:.78rem;display:block;margin-top:2px}
+
+        .order-footer{
+            padding:1rem 1.5rem;border-top:1px solid var(--gray-100);
+            display:flex;align-items:center;justify-content:space-between;
+            background:#fff;flex-wrap:wrap;gap:.75rem;
+        }
+        .footer-summary{font-size:.85rem;color:var(--gray-400)}
+        .footer-summary strong{color:var(--gray-900)}
+        .footer-actions{display:flex;gap:.6rem}
+
+        .btn-dispense{
+            background:var(--teal-600);color:#fff;border:none;
+            padding:9px 20px;border-radius:9px;
+            font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:600;
+            cursor:pointer;transition:.2s;
+        }
+        .btn-dispense:hover{background:#0a5c48}
+
+        .btn-reject{
+            background:var(--red-50);color:var(--red-600);
+            border:1.5px solid var(--red-400);
+            padding:9px 20px;border-radius:9px;
+            font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:600;
+            cursor:pointer;transition:.2s;
+        }
+        .btn-reject:hover{background:var(--red-400);color:#fff}
+
+        .empty-state{text-align:center;padding:4rem;color:var(--gray-400)}
+        .empty-icon{font-size:2.5rem;margin-bottom:.75rem}
+
+        /* ── Modal từ chối ── */
+        .modal-overlay{
+            display:none;position:fixed;inset:0;
+            background:rgba(0,0,0,.45);z-index:999;
+            align-items:center;justify-content:center;
+        }
+        .modal-overlay.open{display:flex}
+        .modal{
+            background:#fff;border-radius:16px;padding:2rem;
+            width:100%;max-width:460px;box-shadow:0 20px 60px rgba(0,0,0,.18);
+        }
+        .modal h2{font-family:'Fraunces',serif;font-size:1.2rem;margin-bottom:.4rem}
+        .modal p{font-size:.88rem;color:var(--gray-400);margin-bottom:1.25rem}
+        .modal label{display:block;font-size:.88rem;font-weight:500;margin-bottom:.4rem}
+        .modal textarea{
+            width:100%;padding:10px 14px;
+            border:1.5px solid var(--gray-100);border-radius:9px;
+            font-family:'DM Sans',sans-serif;font-size:.9rem;
+            resize:vertical;min-height:90px;outline:none;
+        }
+        .modal textarea:focus{border-color:var(--red-600)}
+        .modal-hint{font-size:.78rem;color:var(--red-600);margin-top:.3rem;display:none}
+        .modal-hint.visible{display:block}
+        .modal-actions{display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.25rem}
+        .btn-modal-cancel{
+            background:var(--gray-50);color:var(--gray-800);border:1px solid var(--gray-100);
+            padding:8px 18px;border-radius:8px;font-family:'DM Sans',sans-serif;
+            font-size:.88rem;cursor:pointer;
+        }
+        .btn-modal-confirm{
+            background:var(--red-600);color:#fff;border:none;
+            padding:8px 18px;border-radius:8px;font-family:'DM Sans',sans-serif;
+            font-size:.88rem;font-weight:600;cursor:pointer;transition:.2s;
+        }
+        .btn-modal-confirm:hover{background:#8a2525}
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-brand">HealthCareVN</div>
+    <nav class="topbar-nav">
+        <a th:href="@{/doctors}">Dashboard</a>
+        <a th:href="@{/doctors/dispense}" class="active">Cấp phát thuốc</a>
+    </nav>
+    <div class="topbar-right">
+        <a th:href="@{/logout}">Đăng xuất</a>
+    </div>
+</header>
+
+<div class="page">
+    <div th:if="${error}"   class="alert-error"   th:text="${error}"></div>
+    <div th:if="${success}" class="alert-success" th:text="${success}"></div>
+
+    <h1>Cấp phát thuốc</h1>
+    <p class="sub">Mỗi thẻ là một đơn khám — xác nhận hoặc từ chối toàn bộ thuốc trong đơn.</p>
+
+    <div th:if="${groupedOrders.isEmpty()}" class="empty-state">
+        <div class="empty-icon">✅</div>
+        <p>Không có đơn thuốc nào đang chờ cấp phát.</p>
+    </div>
+
+    <div th:if="${!groupedOrders.isEmpty()}">
+        <div class="summary-bar">
+            <div class="summary-chip">
+                <strong th:text="${groupedOrders.size()}">0</strong>
+                Đơn chờ xử lý
+            </div>
+            <div class="summary-chip">
+                <strong th:text="${totalItems}">0</strong>
+                Loại thuốc
+            </div>
+        </div>
+
+        <!-- groupedOrders: Map<MedicalRecord, List<PrescriptionItem>> -->
+        <div th:each="entry : ${groupedOrders}" class="order-card">
+
+            <div class="order-header">
+                <div>
+                    <div class="order-patient-name"
+                         th:text="${entry.key.appointment.patient.name}">Bệnh nhân</div>
+                    <div class="order-patient-meta">
+                        BS. <span th:text="${entry.key.doctor.name}">Bác sĩ</span> ·
+                        <span th:text="${#temporals.format(entry.key.appointment.startAt, 'dd/MM/yyyy HH:mm')}">--</span>
+                    </div>
+                    <div class="order-patient-meta"
+                         th:if="${entry.key.appointment.patient.phone != null}"
+                         th:text="'SĐT: ' + ${entry.key.appointment.patient.phone}">SĐT</div>
+                </div>
+                <div class="info-chip">
+                    Chẩn đoán: <strong th:text="${entry.key.diagnosis ?: '—'}">--</strong>
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>Thuốc</th>
+                    <th>Số lượng kê</th>
+                    <th>Liều dùng</th>
+                    <th>Tồn kho hiện tại</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${entry.value}">
+                    <td th:text="${item.medicine.name}">Thuốc</td>
+                    <td th:text="${item.quantity}">10</td>
+                    <td th:text="${item.dosage ?: '—'}">Liều dùng</td>
+                    <td>
+                        <span th:text="${item.medicine.stockQuantity}">100</span>
+                        <span th:if="${item.medicine.stockQuantity < item.quantity}"
+                              class="stock-err">⚠ Không đủ tồn kho!</span>
+                        <span th:if="${item.medicine.stockQuantity >= item.quantity
+                                      and item.medicine.stockQuantity < item.quantity * 2}"
+                              class="stock-warn">⚠ Sắp hết</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <div class="order-footer">
+                <span class="footer-summary">
+                    <strong th:text="${#lists.size(entry.value)}">0</strong> loại thuốc trong đơn này
+                </span>
+                <div class="footer-actions">
+                    <!-- Nút từ chối — mở modal -->
+                    <button type="button"
+                            class="btn-reject"
+                            th:attr="onclick='openRejectModal(' + ${entry.key.id} + ')'">
+                        ✕ Từ chối
+                    </button>
+                    <!-- Nút cấp phát -->
+                    <form th:action="@{/doctors/dispense/record/{id}/confirm(id=${entry.key.id})}"
+                          method="post"
+                          onsubmit="return confirm('Xác nhận cấp phát toàn bộ thuốc trong đơn này?')">
+                        <button type="submit" class="btn-dispense">✓ Cấp phát toàn đơn</button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal từ chối -->
+<div class="modal-overlay" id="rejectModal">
+    <div class="modal">
+        <h2>Từ chối cấp phát đơn thuốc</h2>
+        <p>Vui lòng nhập lý do từ chối. Lý do sẽ được lưu lại trong hệ thống.</p>
+        <form id="rejectForm" method="post">
+            <label for="rejectReason">Lý do từ chối <span style="color:var(--red-600)">*</span></label>
+            <textarea id="rejectReason" name="rejectReason"
+                      placeholder="Ví dụ: Thuốc tương tác với thuốc khác bệnh nhân đang dùng..."
+                      oninput="onRejectInput(this)"></textarea>
+            <div class="modal-hint" id="rejectHint">Vui lòng nhập lý do từ chối.</div>
+            <div class="modal-actions">
+                <button type="button" class="btn-modal-cancel" onclick="closeRejectModal()">Huỷ</button>
+                <button type="submit" class="btn-modal-confirm" id="btnModalConfirm" disabled>Xác nhận từ chối</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    function openRejectModal(recordId) {
+        // Gán action form theo recordId
+        document.getElementById('rejectForm').action = '/doctors/dispense/record/' + recordId + '/reject';
+        // Reset form
+        document.getElementById('rejectReason').value = '';
+        document.getElementById('btnModalConfirm').disabled = true;
+        document.getElementById('rejectHint').classList.remove('visible');
+        document.getElementById('rejectReason').style.borderColor = '';
+        // Mở modal
+        document.getElementById('rejectModal').classList.add('open');
+        setTimeout(() => document.getElementById('rejectReason').focus(), 100);
+    }
+
+    function closeRejectModal() {
+        document.getElementById('rejectModal').classList.remove('open');
+    }
+
+    function onRejectInput(el) {
+        const filled = el.value.trim().length > 0;
+        document.getElementById('btnModalConfirm').disabled = !filled;
+        const hint = document.getElementById('rejectHint');
+        if (filled) {
+            hint.classList.remove('visible');
+            el.style.borderColor = '';
+        } else {
+            hint.classList.add('visible');
+            el.style.borderColor = 'var(--red-600)';
+        }
+    }
+
+    // Đóng modal khi click ra ngoài
+    document.getElementById('rejectModal').addEventListener('click', function(e) {
+        if (e.target === this) closeRejectModal();
+    });
+
+    // Chặn submit nếu lý do rỗng
+    document.getElementById('rejectForm').addEventListener('submit', function(e) {
+        const reason = document.getElementById('rejectReason').value.trim();
+        if (!reason) {
+            e.preventDefault();
+            document.getElementById('rejectHint').classList.add('visible');
+            document.getElementById('rejectReason').style.borderColor = 'var(--red-600)';
+        }
+    });
+</script>
+</body>
+</html>

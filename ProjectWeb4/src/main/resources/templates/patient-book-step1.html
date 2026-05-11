@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Đặt lịch khám — Bước 1</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:ital,wght@0,600;1,300&display=swap" rel="stylesheet">
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        :root{--teal-600:#0F6E56;--teal-50:#E1F5EE;--gray-50:#F1EFE8;--gray-100:#D3D1C7;--gray-400:#888780;--gray-900:#2C2C2A}
+        body{font-family:'DM Sans',sans-serif;background:#f0f4f0;color:var(--gray-900);min-height:100vh}
+        .topbar{background:var(--teal-600);padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between}
+        .topbar-brand{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:600;color:#fff}
+        .btn-back{color:rgba(255,255,255,.75);text-decoration:none;font-size:.88rem;padding:6px 14px;border-radius:8px;transition:.2s}
+        .btn-back:hover{color:#fff;background:rgba(255,255,255,.15)}
+        .page{max-width:860px;margin:0 auto;padding:2.5rem 1.5rem}
+        .steps{display:flex;gap:0;margin-bottom:2.5rem}
+        .step{flex:1;text-align:center;position:relative}
+        .step::after{content:'';position:absolute;top:16px;left:50%;width:100%;height:2px;background:var(--gray-100);z-index:0}
+        .step:last-child::after{display:none}
+        .step-num{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:.85rem;position:relative;z-index:1;background:var(--teal-600);color:#fff}
+        .step.inactive .step-num{background:var(--gray-100);color:var(--gray-400)}
+        .step-label{font-size:.78rem;color:var(--gray-400);margin-top:.4rem}
+        .step.active .step-label{color:var(--teal-600);font-weight:600}
+        h1{font-family:'Fraunces',serif;font-size:1.6rem;font-weight:600;margin-bottom:.5rem}
+        p.sub{color:var(--gray-400);font-size:.9rem;margin-bottom:2rem}
+        .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem}
+        .specialty-card{background:#fff;border:2px solid var(--gray-100);border-radius:14px;padding:1.5rem;text-align:center;text-decoration:none;color:var(--gray-900);transition:.2s;cursor:pointer}
+        .specialty-card:hover{border-color:var(--teal-600);background:var(--teal-50);transform:translateY(-2px)}
+        .specialty-icon{font-size:2rem;margin-bottom:.75rem}
+        .specialty-name{font-weight:600;font-size:.95rem}
+        .empty{color:var(--gray-400);text-align:center;padding:3rem}
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-brand">HealthCareVN</div>
+    <a class="btn-back" th:href="@{/patients}">← Quay lại</a>
+</header>
+<div class="page">
+    <div class="steps">
+        <div class="step active"><div class="step-num">1</div><div class="step-label">Chuyên khoa</div></div>
+        <div class="step inactive"><div class="step-num">2</div><div class="step-label">Bác sĩ</div></div>
+        <div class="step inactive"><div class="step-num">3</div><div class="step-label">Ngày & Giờ</div></div>
+        <div class="step inactive"><div class="step-num">4</div><div class="step-label">Xác nhận</div></div>
+    </div>
+    <h1>Chọn chuyên khoa</h1>
+    <p class="sub">Chọn chuyên khoa phù hợp với tình trạng sức khỏe của bạn.</p>
+
+    <div class="grid" th:if="${!specialties.isEmpty()}">
+        <a th:each="sp : ${specialties}"
+           th:href="@{/patients/book/doctors(specialty=${sp.name})}"
+           class="specialty-card">
+            <div class="specialty-icon">🏥</div>
+            <div class="specialty-name" th:text="${sp.name}">Nội khoa</div>
+        </a>
+    </div>
+    <div class="empty" th:if="${specialties.isEmpty()}">Chưa có chuyên khoa nào.</div>
+</div>
+</body>
+</html>

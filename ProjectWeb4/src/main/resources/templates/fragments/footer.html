@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="siteFooter">
+    <footer class="footer" role="contentinfo">
+        <div class="container">
+            <div class="card" style="padding:1rem;border-radius:8px;">
+                <p class="small text-center" th:text="'© ' + ${T(java.time.Year).now().value} + ' Medisoft — Hệ thống quản lý khám bệnh'">
+                    © 2026 Medisoft — Hệ thống quản lý khám bệnh
+                </p>
+                <p class="small text-center mt-2">Địa chỉ: Quang Trung, Hà Nội · Email: info@medisoft.local</p>
+            </div>
+        </div>
+    </footer>
+</div>
+</body>
+</html>

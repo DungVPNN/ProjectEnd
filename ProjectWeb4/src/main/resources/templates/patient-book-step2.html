@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Đặt lịch — Chọn bác sĩ</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:ital,wght@0,600;1,300&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--teal-600:#0F6E56;--teal-50:#E1F5EE;--gray-50:#F1EFE8;--gray-100:#D3D1C7;--gray-400:#888780;--gray-900:#2C2C2A}
+    body{font-family:'DM Sans',sans-serif;background:#f0f4f0;color:var(--gray-900);min-height:100vh}
+    .topbar{background:var(--teal-600);padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between}
+    .topbar-brand{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:600;color:#fff}
+    .btn-back{color:rgba(255,255,255,.75);text-decoration:none;font-size:.88rem;padding:6px 14px;border-radius:8px;transition:.2s}
+    .btn-back:hover{color:#fff;background:rgba(255,255,255,.15)}
+    .page{max-width:860px;margin:0 auto;padding:2.5rem 1.5rem}
+    .steps{display:flex;gap:0;margin-bottom:2.5rem}
+    .step{flex:1;text-align:center;position:relative}
+    .step::after{content:'';position:absolute;top:16px;left:50%;width:100%;height:2px;background:var(--gray-100);z-index:0}
+    .step:last-child::after{display:none}
+    .step-num{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:.85rem;position:relative;z-index:1}
+    .step.done .step-num{background:var(--teal-600);color:#fff}
+    .step.active .step-num{background:var(--teal-600);color:#fff}
+    .step.inactive .step-num{background:var(--gray-100);color:var(--gray-400)}
+    .step-label{font-size:.78rem;color:var(--gray-400);margin-top:.4rem}
+    .step.active .step-label{color:var(--teal-600);font-weight:600}
+    h1{font-family:'Fraunces',serif;font-size:1.6rem;margin-bottom:.4rem}
+    p.sub{color:var(--gray-400);font-size:.9rem;margin-bottom:2rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}
+    .doctor-card{background:#fff;border:2px solid var(--gray-100);border-radius:14px;padding:1.5rem;text-decoration:none;color:var(--gray-900);transition:.2s;display:block}
+    .doctor-card:hover{border-color:var(--teal-600);transform:translateY(-2px)}
+    .doc-avatar{width:52px;height:52px;border-radius:50%;background:var(--teal-50);display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:1rem}
+    .doc-name{font-weight:600;margin-bottom:.25rem}
+    .doc-specialty{font-size:.85rem;color:var(--gray-400)}
+    .btn-select{display:inline-block;margin-top:1rem;background:var(--teal-600);color:#fff;padding:7px 18px;border-radius:8px;font-size:.85rem;font-weight:500;text-decoration:none}
+    .empty{color:var(--gray-400);text-align:center;padding:3rem}
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-brand">HealthCareVN</div>
+  <a class="btn-back" th:href="@{/patients/book}">← Chuyên khoa</a>
+</header>
+<div class="page">
+  <div class="steps">
+    <div class="step done"><div class="step-num">✓</div><div class="step-label">Chuyên khoa</div></div>
+    <div class="step active"><div class="step-num">2</div><div class="step-label">Bác sĩ</div></div>
+    <div class="step inactive"><div class="step-num">3</div><div class="step-label">Ngày & Giờ</div></div>
+    <div class="step inactive"><div class="step-num">4</div><div class="step-label">Xác nhận</div></div>
+  </div>
+  <h1>Chọn bác sĩ</h1>
+  <p class="sub">Chuyên khoa: <strong th:text="${specialty}">Nội khoa</strong></p>
+
+  <div class="grid" th:if="${!doctors.isEmpty()}">
+    <div th:each="doc : ${doctors}" class="doctor-card">
+      <div class="doc-avatar">👨‍⚕️</div>
+      <div class="doc-name" th:text="${doc.name}">Bác sĩ</div>
+      <div class="doc-specialty" th:text="${doc.specialty}">Nội khoa</div>
+      <a class="btn-select"
+         th:href="@{/patients/book/slots(doctorId=${doc.id})}">
+        Chọn giờ →
+      </a>
+    </div>
+  </div>
+  <div class="empty" th:if="${doctors.isEmpty()}">Không có bác sĩ nào trong chuyên khoa này.</div>
+</div>
+</body>
+</html>

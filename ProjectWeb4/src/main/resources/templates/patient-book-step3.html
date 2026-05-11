@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Đặt lịch — Chọn giờ</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:ital,wght@0,600;1,300&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--teal-600:#0F6E56;--teal-50:#E1F5EE;--teal-100:#9FE1CB;--gray-50:#F1EFE8;--gray-100:#D3D1C7;--gray-400:#888780;--gray-900:#2C2C2A;--red-50:#FCEBEB;--red-600:#A32D2D}
+    body{font-family:'DM Sans',sans-serif;background:#f0f4f0;color:var(--gray-900);min-height:100vh}
+    .topbar{background:var(--teal-600);padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between}
+    .topbar-brand{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:600;color:#fff}
+    .btn-back{color:rgba(255,255,255,.75);text-decoration:none;font-size:.88rem;padding:6px 14px;border-radius:8px}
+    .btn-back:hover{color:#fff;background:rgba(255,255,255,.15)}
+    .page{max-width:700px;margin:0 auto;padding:2.5rem 1.5rem}
+    .steps{display:flex;margin-bottom:2.5rem}
+    .step{flex:1;text-align:center;position:relative}
+    .step::after{content:'';position:absolute;top:16px;left:50%;width:100%;height:2px;background:var(--gray-100);z-index:0}
+    .step:last-child::after{display:none}
+    .step-num{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:.85rem;position:relative;z-index:1}
+    .step.done .step-num,.step.active .step-num{background:var(--teal-600);color:#fff}
+    .step.inactive .step-num{background:var(--gray-100);color:var(--gray-400)}
+    .step-label{font-size:.78rem;color:var(--gray-400);margin-top:.4rem}
+    .step.active .step-label{color:var(--teal-600);font-weight:600}
+    .card{background:#fff;border-radius:14px;padding:1.5rem 2rem;border:1px solid var(--gray-100);margin-bottom:1.5rem}
+    h1{font-family:'Fraunces',serif;font-size:1.5rem;margin-bottom:1.5rem}
+    .doc-info{display:flex;align-items:center;gap:1rem}
+    .doc-avatar{width:48px;height:48px;border-radius:50%;background:var(--teal-50);display:flex;align-items:center;justify-content:center;font-size:1.4rem}
+    .doc-name{font-weight:600}
+    .doc-specialty{font-size:.85rem;color:var(--gray-400)}
+    label{display:block;font-weight:500;margin-bottom:.5rem;font-size:.9rem}
+    input[type=date]{width:100%;padding:10px 14px;border:1.5px solid var(--gray-100);border-radius:9px;font-family:'DM Sans',sans-serif;font-size:.95rem;outline:none}
+    input[type=date]:focus{border-color:var(--teal-600)}
+    .slots-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:.6rem;margin-top:1rem}
+    .slot-btn{padding:10px;border:2px solid var(--gray-100);border-radius:9px;background:#fff;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:500;cursor:pointer;transition:.15s;color:var(--gray-900)}
+    .slot-btn:hover{border-color:var(--teal-600);background:var(--teal-50);color:var(--teal-600)}
+    .slot-btn.selected{border-color:var(--teal-600);background:var(--teal-600);color:#fff}
+    .form-row{margin-bottom:1rem}
+    textarea{width:100%;padding:10px 14px;border:1.5px solid var(--gray-100);border-radius:9px;font-family:'DM Sans',sans-serif;font-size:.9rem;resize:vertical;min-height:80px;outline:none;transition:border-color .2s}
+    textarea:focus{border-color:var(--teal-600)}
+    textarea.error-input{border-color:var(--red-600);}
+
+    /* Nút xác nhận — disabled khi chưa nhập lý do */
+    .btn-primary{
+      width:100%;padding:13px;
+      background:var(--teal-600);color:#fff;
+      border:none;border-radius:10px;
+      font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:600;
+      cursor:pointer;transition:.2s;
+    }
+    .btn-primary:hover:not(:disabled){background:#0a5c48}
+    .btn-primary:disabled{
+      background:var(--gray-100);
+      color:var(--gray-400);
+      cursor:not-allowed;
+    }
+
+    /* Hint text dưới textarea */
+    .reason-hint{
+      font-size:.8rem;
+      margin-top:.35rem;
+      color:var(--red-600);
+      display:none;
+    }
+    .reason-hint.visible{display:block}
+
+    .empty-slots{color:var(--gray-400);text-align:center;padding:1.5rem;font-size:.9rem}
+    .alert-error{background:var(--red-50);color:var(--red-600);padding:12px 16px;border-radius:9px;margin-bottom:1rem;font-size:.9rem}
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-brand">HealthCareVN</div>
+  <a class="btn-back" th:href="@{/patients/book/doctors(specialty=${doctor.specialty})}">← Bác sĩ</a>
+</header>
+<div class="page">
+  <div class="steps">
+    <div class="step done"><div class="step-num">✓</div><div class="step-label">Chuyên khoa</div></div>
+    <div class="step done"><div class="step-num">✓</div><div class="step-label">Bác sĩ</div></div>
+    <div class="step active"><div class="step-num">3</div><div class="step-label">Ngày & Giờ</div></div>
+    <div class="step inactive"><div class="step-num">4</div><div class="step-label">Xác nhận</div></div>
+  </div>
+
+  <div th:if="${error}" class="alert-error" th:text="${error}"></div>
+
+  <!-- Thông tin bác sĩ -->
+  <div class="card">
+    <div class="doc-info">
+      <div class="doc-avatar">👨‍⚕️</div>
+      <div>
+        <div class="doc-name" th:text="${doctor.name}">Bác sĩ</div>
+        <div class="doc-specialty" th:text="${doctor.specialty}">Nội khoa</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chọn ngày -->
+  <div class="card">
+    <form method="get" th:action="@{/patients/book/slots}">
+      <input type="hidden" name="doctorId" th:value="${doctor.id}"/>
+      <div class="form-row">
+        <label>Chọn ngày khám</label>
+        <input type="date" name="date"
+               th:value="${date}"
+               th:min="${#temporals.format(#temporals.createNow().plusDays(1), 'yyyy-MM-dd')}"
+               onchange="this.form.submit()"/>
+      </div>
+    </form>
+  </div>
+
+  <!-- Slot trống -->
+  <div class="card">
+    <h1>Chọn giờ khám</h1>
+    <div class="slots-grid" th:if="${!slots.isEmpty()}">
+      <button th:each="slot : ${slots}"
+              type="button"
+              class="slot-btn"
+              th:attr="data-slot=${#temporals.format(slot, 'yyyy-MM-dd''T''HH:mm:ss')}"
+              th:text="${#temporals.format(slot, 'HH:mm')}">
+        08:00
+      </button>
+    </div>
+    <div class="empty-slots" th:if="${slots.isEmpty()}">
+      Không còn slot trống trong ngày này. Vui lòng chọn ngày khác.
+    </div>
+  </div>
+
+  <!-- Form xác nhận — hiện sau khi chọn giờ -->
+  <div class="card" id="confirm-section" style="display:none">
+    <form th:action="@{/patients/book/confirm}" method="post" id="confirmForm">
+      <input type="hidden" name="doctorId" th:value="${doctor.id}"/>
+      <input type="hidden" name="startAt" id="hidden-start"/>
+
+      <div class="form-row">
+        <label for="reason">
+          Lý do khám <span style="color:var(--red-600)">*</span>
+        </label>
+        <textarea id="reason"
+                  name="reason"
+                  placeholder="Mô tả triệu chứng hoặc lý do khám..."
+                  oninput="onReasonInput(this)"></textarea>
+        <div class="reason-hint" id="reason-hint">Vui lòng nhập lý do khám trước khi đặt lịch.</div>
+      </div>
+
+      <button type="submit" class="btn-primary" id="btn-confirm" disabled>
+        Xác nhận đặt lịch →
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+  // Chọn slot giờ
+  document.querySelectorAll('.slot-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      document.getElementById('hidden-start').value = btn.dataset.slot;
+
+      const section = document.getElementById('confirm-section');
+      section.style.display = 'block';
+      section.scrollIntoView({behavior: 'smooth'});
+
+      // Re-check trạng thái nút sau khi hiện form
+      syncButton();
+    });
+  });
+
+  // Kiểm tra lý do và bật/tắt nút
+  function onReasonInput(el) {
+    syncButton();
+    const hint = document.getElementById('reason-hint');
+    if (el.value.trim().length > 0) {
+      el.classList.remove('error-input');
+      hint.classList.remove('visible');
+    } else {
+      el.classList.add('error-input');
+      hint.classList.add('visible');
+    }
+  }
+
+  function syncButton() {
+    const reason = document.getElementById('reason').value.trim();
+    const btn = document.getElementById('btn-confirm');
+    btn.disabled = reason.length === 0;
+  }
+
+  // Chặn submit nếu lý do rỗng (bảo vệ thêm)
+  document.getElementById('confirmForm').addEventListener('submit', function(e) {
+    const reason = document.getElementById('reason').value.trim();
+    if (!reason) {
+      e.preventDefault();
+      const hint = document.getElementById('reason-hint');
+      hint.classList.add('visible');
+      document.getElementById('reason').classList.add('error-input');
+      document.getElementById('reason').focus();
+    }
+  });
+</script>
+</body>
+</html>

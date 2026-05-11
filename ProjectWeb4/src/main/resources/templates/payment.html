@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Thanh toán — HealthCareVN</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:ital,wght@0,600;1,300&display=swap" rel="stylesheet">
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        :root{
+            --teal-600:#0F6E56;--teal-50:#E1F5EE;--teal-100:#9FE1CB;
+            --gray-50:#F1EFE8;--gray-100:#D3D1C7;--gray-400:#888780;--gray-800:#444441;--gray-900:#2C2C2A;
+            --amber-50:#FAEEDA;--amber-600:#854F0B;
+            --red-50:#FCEBEB;--red-600:#A32D2D;
+            --blue-50:#E6F1FB;--blue-600:#185FA5;
+        }
+        body{font-family:'DM Sans',sans-serif;background:#f0f4f0;color:var(--gray-900);min-height:100vh}
+
+        .topbar{background:var(--teal-600);padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between}
+        .topbar-brand{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:600;color:#fff}
+        .btn-back{color:rgba(255,255,255,.75);text-decoration:none;font-size:.88rem;padding:6px 14px;border-radius:8px}
+        .btn-back:hover{color:#fff;background:rgba(255,255,255,.15)}
+
+        .page{max-width:780px;margin:0 auto;padding:2.5rem 1.5rem}
+        h1{font-family:'Fraunces',serif;font-size:1.6rem;margin-bottom:.3rem}
+        .sub{color:var(--gray-400);font-size:.9rem;margin-bottom:2rem}
+
+        .card{background:#fff;border-radius:14px;border:1px solid var(--gray-100);padding:1.5rem 2rem;margin-bottom:1.25rem}
+        .card-title{font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--gray-400);margin-bottom:1rem}
+
+        .status-bar{display:flex;align-items:center;gap:.75rem;margin-bottom:2rem}
+        .badge{display:inline-flex;align-items:center;gap:.4rem;padding:6px 14px;border-radius:20px;font-size:.85rem;font-weight:600}
+        .badge-pending{background:var(--amber-50);color:var(--amber-600)}
+        .badge-paid{background:var(--teal-50);color:var(--teal-600)}
+        .badge-failed{background:var(--red-50);color:var(--red-600)}
+
+        .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem 2rem}
+        .info-label{font-size:.78rem;color:var(--gray-400);font-weight:500;margin-bottom:.2rem}
+        .info-value{font-size:.95rem;font-weight:500;color:var(--gray-900)}
+
+        .price-row{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--gray-50)}
+        .price-row:last-child{border-bottom:none}
+        .price-label{font-size:.9rem;color:var(--gray-800)}
+        .price-value{font-size:.9rem;font-weight:500;color:var(--gray-900)}
+        .price-total-row{display:flex;justify-content:space-between;align-items:center;padding:1rem 0 0}
+        .price-total-label{font-size:1rem;font-weight:600;color:var(--gray-900)}
+        .price-total-value{font-size:1.3rem;font-weight:700;color:var(--teal-600)}
+
+        /* ── Bank info box ── */
+        .bank-box{
+            background:linear-gradient(135deg,#0F6E56,#085041);
+            border-radius:12px;padding:1.25rem 1.5rem;color:#fff;margin-bottom:1.25rem;
+        }
+        .bank-box-title{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.4px;opacity:.7;margin-bottom:.75rem}
+        .bank-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem}
+        .bank-key{font-size:.85rem;opacity:.7}
+        .bank-val{font-size:.95rem;font-weight:600}
+        .bank-amount{font-size:1.5rem;font-weight:700;color:#9FE1CB;margin-top:.6rem}
+        .bank-content-label{font-size:.85rem;opacity:.7;margin-top:.75rem;margin-bottom:.2rem}
+        .bank-content-val{
+            background:rgba(255,255,255,.15);border-radius:8px;
+            padding:.5rem 1rem;font-size:.95rem;font-weight:600;letter-spacing:.5px;
+            display:flex;justify-content:space-between;align-items:center;
+        }
+        .copy-btn{
+            background:rgba(255,255,255,.2);border:none;color:#fff;
+            padding:4px 10px;border-radius:6px;font-size:.78rem;cursor:pointer;
+            font-family:'DM Sans',sans-serif;transition:.2s;
+        }
+        .copy-btn:hover{background:rgba(255,255,255,.35)}
+
+        /* ── Upload zone ── */
+        .upload-zone{
+            border:2px dashed var(--gray-100);border-radius:12px;padding:2rem;text-align:center;
+            cursor:pointer;transition:.2s;position:relative;
+        }
+        .upload-zone:hover,.upload-zone.drag-over{border-color:var(--teal-600);background:var(--teal-50)}
+        .upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+        .upload-icon{font-size:2.2rem;margin-bottom:.6rem}
+        .upload-text{font-size:.95rem;font-weight:500;color:var(--gray-800)}
+        .upload-sub{font-size:.78rem;color:var(--gray-400);margin-top:.3rem}
+
+        #qr-preview-wrap{margin-top:1rem;display:none;text-align:center}
+        #qr-preview{max-width:280px;max-height:280px;border-radius:10px;border:3px solid var(--teal-100);object-fit:contain}
+
+        .existing-qr{text-align:center;margin-bottom:1rem}
+        .existing-qr img{max-width:220px;max-height:220px;border-radius:10px;border:2px solid var(--teal-100)}
+        .existing-qr-note{font-size:.82rem;color:var(--teal-600);font-weight:500;margin-top:.5rem}
+
+        /* ── Submit button ── */
+        .btn-submit{
+            width:100%;padding:14px;
+            background:var(--teal-600);color:#fff;
+            border:none;border-radius:10px;
+            font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:600;
+            cursor:pointer;transition:.2s;margin-top:1.25rem;
+            display:flex;align-items:center;justify-content:center;gap:.5rem;
+        }
+        .btn-submit:hover:not(:disabled){background:#0a5c48}
+        .btn-submit:disabled{background:var(--gray-100);color:var(--gray-400);cursor:not-allowed}
+        .btn-submit .icon{font-size:1.1rem}
+
+        /* ── Alerts ── */
+        .alert{padding:12px 16px;border-radius:9px;margin-bottom:1rem;font-size:.9rem}
+        .alert-success{background:var(--teal-50);color:var(--teal-600)}
+        .alert-error{background:var(--red-50);color:var(--red-600)}
+        .alert-info{background:var(--blue-50);color:var(--blue-600)}
+        .alert-warning{background:var(--amber-50);color:var(--amber-600)}
+
+        .admin-note{background:var(--gray-50);border-radius:9px;padding:1rem;font-size:.88rem;color:var(--gray-800);margin-top:.5rem}
+
+        /* ── Steps ── */
+        .steps{display:flex;gap:0;margin-bottom:2rem}
+        .step{flex:1;text-align:center;position:relative}
+        .step::after{content:'';position:absolute;top:14px;left:50%;width:100%;height:2px;background:var(--gray-100);z-index:0}
+        .step:last-child::after{display:none}
+        .step-dot{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:600;position:relative;z-index:1}
+        .step.done .step-dot{background:var(--teal-600);color:#fff}
+        .step.active .step-dot{background:var(--amber-600);color:#fff}
+        .step.inactive .step-dot{background:var(--gray-100);color:var(--gray-400)}
+        .step-label{font-size:.75rem;color:var(--gray-400);margin-top:.35rem}
+        .step.active .step-label{color:var(--amber-600);font-weight:600}
+        .step.done .step-label{color:var(--teal-600)}
+
+        table{width:100%;border-collapse:collapse;font-size:.85rem}
+        th{text-align:left;padding:.5rem .75rem;background:var(--gray-50);color:var(--gray-400);font-weight:500;font-size:.75rem;text-transform:uppercase}
+        td{padding:.55rem .75rem;border-bottom:1px solid var(--gray-50)}
+        td:last-child,th:last-child{text-align:right}
+
+        .waiting-note{
+            display:flex;align-items:center;gap:.75rem;
+            background:var(--amber-50);border-radius:10px;padding:1rem 1.25rem;
+            font-size:.88rem;color:var(--amber-600);margin-top:1rem;
+        }
+        .waiting-note .icon{font-size:1.3rem}
+    </style>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-brand">HealthCareVN</div>
+    <a class="btn-back" th:href="@{/patients}">← Lịch hẹn</a>
+</header>
+
+<div class="page">
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}"   class="alert alert-error"   th:text="${error}"></div>
+
+    <h1>Thanh toán hóa đơn khám</h1>
+    <p class="sub">Kiểm tra thông tin hồ sơ, số tiền và gửi ảnh xác nhận chuyển khoản.</p>
+
+    <!-- Steps -->
+    <div class="steps">
+        <div class="step done">
+            <div class="step-dot">✓</div><div class="step-label">Khám xong</div>
+        </div>
+        <div th:classappend="${payment.status == 'PENDING' ? 'active' : 'done'}" class="step">
+            <div class="step-dot" th:text="${payment.status == 'PENDING' ? '2' : '✓'}">2</div>
+            <div class="step-label">Chuyển khoản</div>
+        </div>
+        <div th:classappend="${payment.status == 'PAID' ? 'done' : 'inactive'}" class="step">
+            <div class="step-dot" th:text="${payment.status == 'PAID' ? '✓' : '3'}">3</div>
+            <div class="step-label">Xác nhận</div>
+        </div>
+        <div th:classappend="${payment.status == 'PAID' ? 'done' : 'inactive'}" class="step">
+            <div class="step-dot" th:text="${payment.status == 'PAID' ? '✓' : '4'}">4</div>
+            <div class="step-label">Hoàn tất</div>
+        </div>
+    </div>
+
+    <!-- Badge trạng thái -->
+    <div class="status-bar">
+        <span th:if="${payment.status == 'PENDING'}" class="badge badge-pending">⏳ Chờ thanh toán</span>
+        <span th:if="${payment.status == 'PAID'}"    class="badge badge-paid">✓ Đã thanh toán</span>
+        <span th:if="${payment.status == 'FAILED'}"  class="badge badge-failed">✕ Từ chối</span>
+        <span style="font-size:.85rem;color:var(--gray-400)"
+              th:if="${payment.paidAt != null}"
+              th:text="'Xác nhận lúc ' + ${#temporals.format(payment.paidAt, 'HH:mm dd/MM/yyyy')}"></span>
+    </div>
+
+    <!-- Thông tin hồ sơ -->
+    <div class="card">
+        <div class="card-title">Thông tin hồ sơ khám</div>
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">Bệnh nhân</div>
+                <div class="info-value" th:text="${payment.medicalRecord.appointment.patient.name}">--</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Bác sĩ khám</div>
+                <div class="info-value" th:text="'BS. ' + ${payment.medicalRecord.doctor.name}">--</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Thời gian khám</div>
+                <div class="info-value" th:text="${#temporals.format(payment.medicalRecord.appointment.startAt, 'HH:mm dd/MM/yyyy')}">--</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Chuyên khoa</div>
+                <div class="info-value" th:text="${payment.medicalRecord.doctor.specialty ?: '—'}">--</div>
+            </div>
+            <div class="info-item" style="grid-column:1/-1">
+                <div class="info-label">Chẩn đoán</div>
+                <div class="info-value" th:text="${payment.medicalRecord.diagnosis ?: 'Không có chẩn đoán'}">--</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chi tiết hóa đơn -->
+    <div class="card">
+        <div class="card-title">Chi tiết hóa đơn</div>
+
+        <div class="price-row">
+            <span class="price-label">Phí khám bệnh</span>
+            <span class="price-value">200.000 ₫</span>
+        </div>
+
+        <div th:if="${!payment.medicalRecord.prescriptionItems.isEmpty()}">
+            <div style="font-size:.82rem;font-weight:500;color:var(--gray-400);margin:.75rem 0 .4rem">Đơn thuốc:</div>
+            <table>
+                <thead>
+                <tr><th>Thuốc</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${payment.medicalRecord.prescriptionItems}">
+                    <td th:text="${item.medicine.name}">--</td>
+                    <td th:text="${item.quantity}">0</td>
+                    <td th:text="${#numbers.formatDecimal(item.medicine.price, 1, 'COMMA', 0, 'POINT') + ' ₫'}">0</td>
+                    <!-- FIX: tính thành tiền bằng SpEL đơn giản, tránh lỗi T(...) -->
+                    <td th:text="${#numbers.formatDecimal(item.medicine.price * item.quantity, 1, 'COMMA', 0, 'POINT') + ' ₫'}">0</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="price-total-row" style="border-top:2px solid var(--gray-100);margin-top:.75rem">
+            <span class="price-total-label">Tổng thanh toán</span>
+            <span class="price-total-value"
+                  th:text="${#numbers.formatDecimal(payment.totalAmount, 1, 'COMMA', 0, 'POINT') + ' ₫'}">0 ₫</span>
+        </div>
+    </div>
+
+    <!-- Ghi chú từ admin -->
+    <div class="card" th:if="${payment.adminNote != null}">
+        <div class="card-title">Ghi chú từ quản trị viên</div>
+        <div class="admin-note">
+            <strong th:text="${payment.confirmedBy != null ? payment.confirmedBy.name : 'Admin'}">Admin</strong>:
+            <span th:text="${payment.adminNote}">--</span>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════
+         KHU VỰC THANH TOÁN — chỉ hiện khi PENDING
+         ══════════════════════════════════════════════════════ -->
+    <div th:if="${payment.status == 'PENDING'}">
+
+        <!-- Thông tin tài khoản ngân hàng nổi bật -->
+        <div class="bank-box">
+            <div class="bank-box-title">Thông tin chuyển khoản</div>
+
+            <div class="bank-row">
+                <span class="bank-key">Ngân hàng</span>
+                <span class="bank-val">MB Bank</span>
+            </div>
+            <div class="bank-row">
+                <span class="bank-key">Số tài khoản</span>
+                <span class="bank-val">0123 4567 89</span>
+            </div>
+            <div class="bank-row">
+                <span class="bank-key">Chủ tài khoản</span>
+                <span class="bank-val">HEALTHCAREVN</span>
+            </div>
+
+            <div class="bank-amount"
+                 th:text="${#numbers.formatDecimal(payment.totalAmount, 1, 'COMMA', 0, 'POINT') + ' ₫'}">0 ₫</div>
+
+            <div class="bank-content-label">Nội dung chuyển khoản (bắt buộc)</div>
+            <div class="bank-content-val" id="transferContent"
+                 th:attr="data-content=${'THANHTOAN' + payment.id}">
+                <span th:text="'THANHTOAN ' + ${payment.id}">THANHTOAN 1</span>
+                <button class="copy-btn" type="button" onclick="copyContent()">📋 Sao chép</button>
+            </div>
+        </div>
+
+        <!-- Card upload ảnh xác nhận -->
+        <div class="card">
+            <div class="card-title">
+                📷 Bước 2: Upload ảnh xác nhận chuyển khoản
+            </div>
+
+            <!-- Nếu đã upload QR trước đó -->
+            <div th:if="${payment.qrImageUrl != null}" class="existing-qr">
+                <img th:src="${payment.qrImageUrl}" alt="Ảnh QR đã gửi"/>
+                <div class="existing-qr-note">✓ Đã gửi ảnh — đang chờ admin xác nhận</div>
+            </div>
+
+            <!-- Hướng dẫn -->
+            <p style="font-size:.88rem;color:var(--gray-400);margin-bottom:1rem"
+               th:text="${payment.qrImageUrl != null ? 'Bạn có thể gửi lại ảnh khác nếu cần:' : 'Sau khi chuyển khoản, chụp màn hình xác nhận và upload bên dưới:'}">
+            </p>
+
+            <!-- Form upload -->
+            <form th:action="@{/payments/{id}/upload-qr(id=${payment.id})}"
+                  method="post" enctype="multipart/form-data" id="uploadForm">
+
+                <!-- Drop zone -->
+                <div class="upload-zone" id="dropzone">
+                    <input type="file" name="qrFile" id="qrFile"
+                           accept="image/*" required
+                           onchange="previewFile(this)"/>
+                    <div class="upload-icon">📸</div>
+                    <div class="upload-text">
+                        Kéo thả hoặc <u>chọn ảnh</u> từ máy
+                    </div>
+                    <div class="upload-sub">PNG, JPG, JPEG — tối đa 5MB</div>
+                </div>
+
+                <!-- Preview ảnh đã chọn -->
+                <div id="qr-preview-wrap">
+                    <img id="qr-preview" src="" alt="Preview ảnh đã chọn"/>
+                    <div style="font-size:.78rem;color:var(--gray-400);margin-top:.4rem" id="file-name"></div>
+                </div>
+
+                <!-- Nút submit nổi bật -->
+                <button type="submit" class="btn-submit" id="submitBtn" disabled>
+                    <span class="icon">✅</span>
+                    Đã chuyển khoản — Gửi xác nhận
+                </button>
+            </form>
+
+            <!-- Ghi chú chờ xác nhận -->
+            <div class="waiting-note" th:if="${payment.qrImageUrl != null}">
+                <span class="icon">⏳</span>
+                <span>Ảnh đã được gửi. Admin sẽ xác nhận trong vòng <strong>15–30 phút</strong>. Bạn sẽ thấy trạng thái cập nhật ở trang này.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thanh toán thành công -->
+    <div class="card" th:if="${payment.status == 'PAID'}">
+        <div style="text-align:center;padding:1.5rem 0">
+            <div style="font-size:3rem;margin-bottom:.75rem">🎉</div>
+            <div style="font-family:'Fraunces',serif;font-size:1.3rem;font-weight:600;color:var(--teal-600);margin-bottom:.4rem">
+                Thanh toán thành công!
+            </div>
+            <p style="font-size:.9rem;color:var(--gray-400)">Cảm ơn bạn đã sử dụng dịch vụ HealthCareVN.</p>
+            <div th:if="${payment.qrImageUrl != null}" class="existing-qr" style="margin-top:1.25rem">
+                <img th:src="${payment.qrImageUrl}" alt="Ảnh xác nhận"/>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thanh toán bị từ chối -->
+    <div class="card" th:if="${payment.status == 'FAILED'}">
+        <div style="text-align:center;padding:1rem 0">
+            <div style="font-size:2.5rem;margin-bottom:.75rem">❌</div>
+            <div style="font-family:'Fraunces',serif;font-size:1.1rem;font-weight:600;color:var(--red-600);margin-bottom:.5rem">
+                Thanh toán bị từ chối
+            </div>
+            <p style="font-size:.9rem;color:var(--gray-400);margin-bottom:1rem">Vui lòng liên hệ quầy lễ tân để được hỗ trợ.</p>
+            <!-- Cho phép upload lại nếu bị từ chối -->
+            <a th:href="@{/patients}" style="display:inline-block;background:var(--teal-600);color:#fff;padding:9px 20px;border-radius:9px;text-decoration:none;font-size:.9rem;font-weight:600">
+                ← Quay về lịch hẹn
+            </a>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    /* ── Preview ảnh ── */
+    function previewFile(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const wrap = document.getElementById('qr-preview-wrap');
+        const img  = document.getElementById('qr-preview');
+        const name = document.getElementById('file-name');
+        const reader = new FileReader();
+        reader.onload = e => {
+            img.src = e.target.result;
+            wrap.style.display = 'block';
+            if (name) name.textContent = file.name + ' (' + (file.size / 1024).toFixed(0) + ' KB)';
+            document.getElementById('submitBtn').disabled = false;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    /* ── Drag & Drop ── */
+    const dz = document.getElementById('dropzone');
+    if (dz) {
+        dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+        dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+        dz.addEventListener('drop', e => {
+            e.preventDefault();
+            dz.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const input = document.getElementById('qrFile');
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                input.files = dt.files;
+                previewFile(input);
+            }
+        });
+    }
+
+    /* ── Sao chép nội dung chuyển khoản ── */
+    function copyContent() {
+        const el = document.getElementById('transferContent');
+        const text = el.dataset.content;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = el.querySelector('.copy-btn');
+            btn.textContent = '✓ Đã sao chép';
+            setTimeout(() => btn.textContent = '📋 Sao chép', 2000);
+        });
+    }
+</script>
+</body>
+</html>

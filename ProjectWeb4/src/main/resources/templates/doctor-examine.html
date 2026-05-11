@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Khám bệnh — HealthCareVN</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:ital,wght@0,600;1,300&display=swap" rel="stylesheet">
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        :root{--teal-600:#0F6E56;--teal-50:#E1F5EE;--teal-100:#9FE1CB;--gray-50:#F1EFE8;--gray-100:#D3D1C7;--gray-400:#888780;--gray-800:#444441;--gray-900:#2C2C2A;--red-50:#FCEBEB;--red-600:#A32D2D;--amber-50:#FAEEDA;--amber-600:#854F0B}
+        body{font-family:'DM Sans',sans-serif;background:#f0f4f0;color:var(--gray-900);min-height:100vh}
+        .topbar{background:var(--teal-600);padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between}
+        .topbar-brand{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:600;color:#fff}
+        .btn-back{color:rgba(255,255,255,.75);text-decoration:none;font-size:.88rem;padding:6px 14px;border-radius:8px}
+        .btn-back:hover{color:#fff;background:rgba(255,255,255,.15)}
+        .page{max-width:820px;margin:0 auto;padding:2rem 1.5rem}
+        h1{font-family:'Fraunces',serif;font-size:1.5rem;margin-bottom:1.5rem}
+        .card{background:#fff;border-radius:14px;border:1px solid var(--gray-100);padding:1.5rem 2rem;margin-bottom:1.25rem}
+        .patient-row{display:flex;gap:1rem;align-items:center}
+        .patient-avatar{width:48px;height:48px;border-radius:50%;background:var(--teal-50);display:flex;align-items:center;justify-content:center;font-size:1.4rem}
+        .patient-name{font-weight:600}
+        .patient-meta{font-size:.85rem;color:var(--gray-400)}
+        label{display:block;font-size:.88rem;font-weight:500;margin-bottom:.4rem;color:var(--gray-800)}
+        textarea{width:100%;padding:10px 14px;border:1.5px solid var(--gray-100);border-radius:9px;font-family:'DM Sans',sans-serif;font-size:.9rem;resize:vertical;min-height:100px;outline:none}
+        textarea:focus{border-color:var(--teal-600)}
+        .form-row{margin-bottom:1.25rem}
+        /* Prescription builder */
+        .rx-header{display:grid;grid-template-columns:1fr 80px 1fr auto;gap:.5rem;align-items:center;padding:.4rem 0;font-size:.78rem;font-weight:500;text-transform:uppercase;color:var(--gray-400)}
+        .rx-row{display:grid;grid-template-columns:1fr 80px 1fr auto;gap:.5rem;align-items:center;margin-bottom:.5rem}
+        select,input[type=number],input[type=text]{width:100%;padding:8px 12px;border:1.5px solid var(--gray-100);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.88rem;outline:none}
+        select:focus,input:focus{border-color:var(--teal-600)}
+        .btn-remove{background:none;border:none;color:var(--gray-400);cursor:pointer;font-size:1.1rem;padding:4px}
+        .btn-remove:hover{color:var(--red-600)}
+        .btn-add-rx{background:var(--teal-50);color:var(--teal-600);border:1.5px dashed var(--teal-100);border-radius:9px;padding:10px;width:100%;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:500;cursor:pointer;margin-top:.5rem}
+        .btn-add-rx:hover{background:var(--teal-100)}
+        .btn-submit{width:100%;padding:14px;background:var(--teal-600);color:#fff;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:600;cursor:pointer}
+        .btn-submit:hover{background:#0a5c48}
+        .alert-error{background:var(--red-50);color:var(--red-600);padding:12px 16px;border-radius:9px;margin-bottom:1rem;font-size:.9rem}
+        .alert-success{background:var(--teal-50);color:var(--teal-600);padding:12px 16px;border-radius:9px;margin-bottom:1rem;font-size:.9rem}
+        /* Read-only result */
+        .result-badge{display:inline-block;background:var(--teal-50);color:var(--teal-600);padding:3px 10px;border-radius:20px;font-size:.8rem;font-weight:600;margin-bottom:1rem}
+        table{width:100%;border-collapse:collapse;font-size:.88rem}
+        th{text-align:left;padding:.5rem .75rem;background:var(--gray-50);color:var(--gray-400);font-weight:500;font-size:.78rem;text-transform:uppercase}
+        td{padding:.6rem .75rem;border-bottom:1px solid var(--gray-50)}
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-brand">HealthCareVN</div>
+    <a class="btn-back" th:href="@{/doctors}">← Dashboard</a>
+</header>
+<div class="page">
+    <!-- Flash -->
+    <div th:if="${error}" class="alert-error" th:text="${error}"></div>
+    <div th:if="${success}" class="alert-success" th:text="${success}"></div>
+
+    <!-- Thông tin bệnh nhân -->
+    <div class="card">
+        <div class="patient-row">
+            <div class="patient-avatar">🧑‍🦱</div>
+            <div>
+                <div class="patient-name" th:text="${appointment.patient.name}">Bệnh nhân</div>
+                <div class="patient-meta">
+                    <span th:text="${#temporals.format(appointment.startAt, 'dd/MM/yyyy HH:mm')}">--</span> ·
+                    <span th:text="${appointment.reason ?: 'Không có lý do'}">--</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nếu đã có hồ sơ: hiển thị read-only -->
+    <div th:if="${existingRecord != null}" class="card">
+        <div class="result-badge">✓ Đã lưu kết quả</div>
+        <div class="form-row">
+            <label>Chẩn đoán</label>
+            <p th:text="${existingRecord.diagnosis}">--</p>
+        </div>
+        <label>Đơn thuốc</label>
+        <table>
+            <thead><tr><th>Thuốc</th><th>SL</th><th>Liều dùng</th></tr></thead>
+            <tbody>
+            <tr th:each="item : ${existingRecord.prescriptionItems}">
+                <td th:text="${item.medicine.name}">--</td>
+                <td th:text="${item.quantity}">--</td>
+                <td th:text="${item.dosage ?: '—'}">--</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Form khám — chỉ hiện nếu chưa có hồ sơ -->
+    <div th:if="${existingRecord == null}">
+        <h1>Nhập kết quả khám</h1>
+
+        <form th:action="@{/doctors/appointments/{id}/examine(id=${appointment.id})}"
+              method="post" id="examForm">
+
+            <!-- Chẩn đoán -->
+            <div class="card">
+                <div class="form-row">
+                    <label for="diagnosis">Chẩn đoán / Triệu chứng</label>
+                    <textarea id="diagnosis" name="diagnosis" placeholder="Nhập chẩn đoán..."></textarea>
+                </div>
+            </div>
+
+            <!-- Kê đơn thuốc -->
+            <div class="card">
+                <h2 style="font-size:1rem;font-weight:600;margin-bottom:1rem">Kê đơn thuốc</h2>
+                <div class="rx-header">
+                    <span>Thuốc</span><span>Số lượng</span><span>Liều dùng</span><span></span>
+                </div>
+                <div id="rx-list"></div>
+                <button type="button" class="btn-add-rx" onclick="addRxRow()">+ Thêm thuốc</button>
+            </div>
+
+            <button type="submit" class="btn-submit">Lưu kết quả khám →</button>
+        </form>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    // Danh sách thuốc từ server
+    const medicines = /*[[${medicines}]]*/ [];
+
+    let rxCount = 0;
+
+    function addRxRow() {
+        const list = document.getElementById('rx-list');
+        const idx = rxCount++;
+        const options = medicines.map(m =>
+            `<option value="${m.id}">${m.name} (còn: ${m.stockQuantity})</option>`
+        ).join('');
+
+        const row = document.createElement('div');
+        row.className = 'rx-row';
+        row.id = 'rx-row-' + idx;
+        row.innerHTML = `
+            <select name="prescriptionItems[${idx}].medicineId">${options}</select>
+            <input type="number" name="prescriptionItems[${idx}].quantity" min="1" value="1" placeholder="SL"/>
+            <input type="text"   name="prescriptionItems[${idx}].dosage"   placeholder="Liều dùng"/>
+            <button type="button" class="btn-remove" onclick="removeRow('rx-row-${idx}')">✕</button>
+        `;
+        list.appendChild(row);
+    }
+
+    function removeRow(id) {
+        document.getElementById(id).remove();
+    }
+</script>
+</body>
+</html>

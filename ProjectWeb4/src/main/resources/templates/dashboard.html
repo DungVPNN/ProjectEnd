@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Admin — HealthCareVN</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg:#0E0F0D;--surface:#161714;--surface2:#1E1F1C;--border:#2A2B27;--border2:#343530;
+            --green:#3DBA7A;--green-dim:#1E5C3D;--green-glow:#3DBA7A22;
+            --amber:#D4A017;--amber-dim:#6B4F00;
+            --red:#E05252;--red-dim:#5C2222;
+            --blue:#5B9BD5;--blue-dim:#1E3D5C;
+            --purple:#A78BFA;--purple-dim:#3B2D6B;
+            --text:#E8E6DF;--text-2:#9C9A93;--text-3:#5C5B56;
+        }
+        html { scroll-behavior: smooth; }
+        body { font-family:'Instrument Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+        /* Sidebar */
+        .sidebar { width:240px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;overflow-y:auto; }
+        .main { margin-left:240px;display:flex;flex-direction:column;min-height:100vh; }
+        .sidebar-brand { padding:1.5rem 1rem 1rem;border-bottom:1px solid var(--border); }
+        .brand-label { font-family:'Syne',sans-serif;font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--text-3);margin-bottom:.4rem; }
+        .brand-name { font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;color:var(--text);display:flex;align-items:center;gap:8px; }
+        .brand-cross { width:20px;height:20px;background:var(--green);border-radius:5px;display:flex;align-items:center;justify-content:center; }
+        .brand-cross svg { width:11px;height:11px;fill:#000; }
+        .sidebar-nav { flex:1;padding:1rem .75rem;display:flex;flex-direction:column;gap:2px; }
+        .nav-section-label { font-family:'JetBrains Mono',monospace;font-size:.6rem;font-weight:500;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-3);padding:.75rem .7rem .3rem; }
+        .nav-link { display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;text-decoration:none;font-size:.86rem;font-weight:500;color:var(--text-2);transition:all .15s; }
+        .nav-link:hover { background:var(--surface2);color:var(--text); }
+        .nav-link.active { background:var(--green-glow);color:var(--green);border:1px solid var(--green-dim); }
+        .nav-icon { width:16px;text-align:center;font-size:.9rem;flex-shrink:0; }
+        .nav-badge { margin-left:auto;background:var(--amber-dim);color:var(--amber);border-radius:20px;font-size:.65rem;font-weight:600;padding:1px 7px;font-family:'JetBrains Mono',monospace; }
+        .sidebar-footer { border-top:1px solid var(--border);padding:1rem .75rem; }
+        .user-card { display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--surface2);margin-bottom:.6rem; }
+        .user-avatar { width:32px;height:32px;border-radius:8px;background:var(--green-dim);display:flex;align-items:center;justify-content:center;font-size:.75rem;color:var(--green);font-weight:700;font-family:'Syne',sans-serif; }
+        .user-info { overflow:hidden; }
+        .user-name { font-size:.82rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+        .user-role { font-size:.68rem;color:var(--green);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.5px; }
+        .btn-logout { display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:8px;background:none;border:1px solid var(--border2);color:var(--text-2);border-radius:8px;font-family:'Instrument Sans',sans-serif;font-size:.82rem;text-decoration:none;transition:all .15s; }
+        .btn-logout:hover { background:var(--red-dim);color:var(--red);border-color:var(--red-dim); }
+
+        /* Main */
+        .main-inner { flex:1;display:flex;flex-direction:column; }
+        .topbar { height:56px;border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;background:var(--surface);position:sticky;top:0; }
+        .topbar-title { font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px; }
+        .topbar-title .crumb { color:var(--text-3);font-weight:400; }
+        .topbar-title .sep { color:var(--text-3);font-size:.75rem; }
+        .topbar-actions { display:flex;align-items:center;gap:.75rem; }
+        .search-wrap { position:relative;display:flex;align-items:center; }
+        .search-wrap input { background:var(--surface2);border:1px solid var(--border2);border-right:none;color:var(--text);border-radius:9px 0 0 9px;padding:8px 14px 8px 36px;font-family:'Instrument Sans',sans-serif;font-size:.86rem;width:280px;outline:none; }
+        .search-wrap input::placeholder { color:var(--text-3); }
+        .search-wrap input:focus { border-color:var(--green-dim); }
+        .search-icon { position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-3);font-size:.82rem;pointer-events:none; }
+        .search-btn { background:var(--surface2);border:1px solid var(--border2);border-left:1px solid var(--border);color:var(--text-2);padding:8px 14px;border-radius:0 9px 9px 0;font-family:'Instrument Sans',sans-serif;font-size:.84rem;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap; }
+        .search-btn:hover { background:var(--border2);color:var(--text); }
+        .page-body { flex:1;padding:1.75rem 2rem; }
+        .stats-row { display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.75rem; }
+        .stat-card { background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.3rem;position:relative;overflow:hidden;cursor:default; }
+        .stat-card.clickable { cursor:pointer; transition:border-color .15s; }
+        .stat-card.clickable:hover { border-color:var(--green-dim); }
+        .stat-card::before { content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:12px 12px 0 0; }
+        .stat-card.c-green::before { background:var(--green); }
+        .stat-card.c-amber::before { background:var(--amber); }
+        .stat-card.c-blue::before  { background:var(--blue); }
+        .stat-card.c-red::before   { background:var(--red); }
+        .stat-card.c-purple::before{ background:var(--purple); }
+        .stat-label { font-family:'JetBrains Mono',monospace;font-size:.62rem;font-weight:500;text-transform:uppercase;letter-spacing:1px;color:var(--text-3);margin-bottom:.5rem; }
+        .stat-value { font-family:'Syne',sans-serif;font-size:2.1rem;font-weight:800;line-height:1;color:var(--text); }
+        .stat-card.c-green .stat-value { color:var(--green); }
+        .stat-card.c-amber .stat-value { color:var(--amber); }
+        .stat-card.c-purple .stat-value { color:var(--purple); }
+        .panel { background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:1.5rem; }
+        .panel-head { padding:1rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem; }
+        .panel-title { font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px; }
+        .panel-title .dot { width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green); }
+        .panel-controls { display:flex;align-items:center;gap:.6rem; }
+        .btn { display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-family:'Instrument Sans',sans-serif;font-size:.82rem;font-weight:500;text-decoration:none;border:none;cursor:pointer;transition:all .15s;white-space:nowrap; }
+        .btn-primary { background:var(--green);color:#000;font-weight:600; }
+        .btn-primary:hover { background:#4DD98A; }
+        .btn-ghost { background:var(--surface2);color:var(--text-2);border:1px solid var(--border2); }
+        .btn-ghost:hover { color:var(--text); }
+        .btn-edit { background:var(--blue-dim);color:var(--blue);border:1px solid transparent; }
+        .btn-edit:hover { border-color:var(--blue); }
+        .btn-delete { background:var(--red-dim);color:var(--red);border:1px solid transparent; }
+        .btn-delete:hover { border-color:var(--red); }
+        table { width:100%;border-collapse:collapse; }
+        thead th { padding:.6rem 1.4rem;text-align:left;font-family:'JetBrains Mono',monospace;font-size:.62rem;font-weight:500;text-transform:uppercase;letter-spacing:1px;color:var(--text-3);background:var(--surface2);border-bottom:1px solid var(--border); }
+        tbody tr { border-bottom:1px solid var(--border);transition:background .1s; }
+        tbody tr:last-child { border-bottom:none; }
+        tbody tr:hover { background:rgba(255,255,255,.02); }
+        td { padding:.82rem 1.4rem;font-size:.86rem;color:var(--text-2);vertical-align:middle; }
+        td .primary { color:var(--text);font-weight:500; }
+        td .mono { font-family:'JetBrains Mono',monospace;font-size:.78rem; }
+        .stock-pill { display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:.75rem;font-weight:500; }
+        .stock-high   { background:rgba(61,186,122,.12);color:var(--green);border:1px solid var(--green-dim); }
+        .stock-medium { background:rgba(212,160,23,.12);color:var(--amber);border:1px solid var(--amber-dim); }
+        .stock-low    { background:rgba(224,82,82,.12);color:var(--red);border:1px solid var(--red-dim); }
+        .price-tag { font-family:'JetBrains Mono',monospace;font-size:.82rem;color:var(--green); }
+        .empty { padding:4rem;text-align:center;color:var(--text-3); }
+        .empty-icon { font-size:2rem;margin-bottom:.75rem;opacity:.5; }
+        .pagination { padding:.9rem 1.5rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between; }
+        .pagination-info { font-size:.78rem;color:var(--text-3);font-family:'JetBrains Mono',monospace; }
+        .page-links { display:flex;gap:3px; }
+        .page-links a,.page-links span { display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:7px;font-size:.8rem;text-decoration:none;font-family:'JetBrains Mono',monospace;color:var(--text-2);transition:all .12s; }
+        .page-links a:hover { background:var(--surface2);color:var(--text); }
+        .page-links span.current { background:var(--green-glow);color:var(--green);border:1px solid var(--green-dim);font-weight:600; }
+        .flash { display:flex;align-items:center;gap:10px;padding:11px 16px;border-radius:9px;font-size:.86rem;margin-bottom:1.25rem;border:1px solid; }
+        .flash-success { background:rgba(61,186,122,.08);color:var(--green);border-color:var(--green-dim); }
+        .flash-error   { background:rgba(224,82,82,.08);color:var(--red);border-color:var(--red-dim); }
+        .row-num { font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--text-3); }
+        .action-group { display:flex;gap:.4rem;align-items:center; }
+        ::-webkit-scrollbar { width:6px; }
+        ::-webkit-scrollbar-thumb { background:var(--border2);border-radius:99px; }
+    </style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-label">Control Panel</div>
+        <div class="brand-name">
+            <div class="brand-cross">
+                <svg viewBox="0 0 24 24"><path d="M12 2a1 1 0 0 1 1 1v7h7a1 1 0 0 1 0 2h-7v7a1 1 0 0 1-2 0v-7H4a1 1 0 0 1 0-2h7V3a1 1 0 0 1 1-1z"/></svg>
+            </div>
+            HealthCareVN
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <!-- ── Kho thuốc ── -->
+        <div class="nav-section-label">Kho thuốc</div>
+        <a th:href="@{/admin/medicines}" class="nav-link active">
+            <span class="nav-icon">💊</span> Quản lý thuốc
+        </a>
+        <a th:href="@{/admin/medicines/add}" class="nav-link">
+            <span class="nav-icon">＋</span> Thêm thuốc mới
+        </a>
+
+        <!-- ── Vận hành ── -->
+        <div class="nav-section-label">Vận hành</div>
+        <a th:href="@{/admin/dispense}" class="nav-link">
+            <span class="nav-icon">💉</span> Cấp phát thuốc
+            <span class="nav-badge"
+                  th:if="${pendingCount != null and pendingCount > 0}"
+                  th:text="${pendingCount}">0</span>
+        </a>
+
+        <!-- ── THÊM MỚI: Thanh toán ── -->
+        <a th:href="@{/admin/payments}" class="nav-link">
+            <span class="nav-icon">💳</span> Thanh toán
+        </a>
+
+        <!-- ── Báo cáo ── -->
+        <div class="nav-section-label">Báo cáo</div>
+
+        <!-- ── THÊM MỚI: Thống kê ── -->
+        <a th:href="@{/admin/statistics}" class="nav-link">
+            <span class="nav-icon">📊</span> Thống kê & Báo cáo
+        </a>
+
+        <!-- ── Tài khoản ── -->
+        <div class="nav-section-label">Tài khoản</div>
+        <a th:href="@{/profile}" class="nav-link">
+            <span class="nav-icon">👤</span> Hồ sơ admin
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="user-card">
+            <div class="user-avatar">A</div>
+            <div class="user-info">
+                <div class="user-name">Admin</div>
+                <div class="user-role">ADMIN</div>
+            </div>
+        </div>
+        <a th:href="@{/logout}" class="btn-logout">
+            <span>⎋</span> Đăng xuất
+        </a>
+    </div>
+</aside>
+
+<div class="main">
+    <div class="main-inner">
+        <header class="topbar">
+            <div class="topbar-title">
+                <span class="crumb">Admin</span>
+                <span class="sep">/</span>
+                Quản lý thuốc
+            </div>
+            <div class="topbar-actions">
+                <form th:action="@{/admin/medicines}" method="get">
+                    <div class="search-wrap">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" name="keyword" th:value="${keyword}" placeholder="Tìm theo tên thuốc..." autocomplete="off"/>
+                        <button type="submit" class="search-btn">Tìm</button>
+                    </div>
+                </form>
+                <a th:href="@{/admin/medicines/add}" class="btn btn-primary">＋ Thêm thuốc</a>
+            </div>
+        </header>
+
+        <div class="page-body">
+            <div th:if="${success}" class="flash flash-success"><span>✓</span><span th:text="${success}"></span></div>
+            <div th:if="${error}"   class="flash flash-error"><span>⚠</span><span th:text="${error}"></span></div>
+
+            <!-- ── Stats ── -->
+            <div class="stats-row">
+                <div class="stat-card c-green">
+                    <div class="stat-label">Tổng loại thuốc</div>
+                    <div class="stat-value" th:text="${totalPages != null ? totalPages * 7 : medicines.size()}">0</div>
+                </div>
+                <div class="stat-card c-amber">
+                    <div class="stat-label">Tồn kho thấp</div>
+                    <div class="stat-value" th:text="${#lists.size(medicines.?[stockQuantity <= 100])}">0</div>
+                </div>
+                <div class="stat-card c-blue">
+                    <div class="stat-label">Trang hiện tại</div>
+                    <div class="stat-value" th:text="${currentPage + 1}">1</div>
+                </div>
+                <!-- ── THÊM MỚI: Thêm stat card thanh toán chờ ── -->
+                <div class="stat-card c-red clickable" onclick="location.href='/admin/payments'">
+                    <div class="stat-label">Đơn chờ cấp phát</div>
+                    <div class="stat-value" th:text="${pendingCount != null ? pendingCount : 0}">0</div>
+                </div>
+            </div>
+
+            <!-- ── Medicine table ── -->
+            <div class="panel">
+                <div class="panel-head">
+                    <div class="panel-title">
+                        <div class="dot"></div>
+                        Danh sách thuốc
+                    </div>
+                    <div class="panel-controls">
+                        <span style="font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--text-3)"
+                              th:if="${keyword != null and keyword != ''}">
+                            Kết quả: "<span th:text="${keyword}" style="color:var(--amber)"></span>"
+                        </span>
+                        <a th:href="@{/admin/medicines}" class="btn btn-ghost"
+                           th:if="${keyword != null and keyword != ''}">✕ Xoá bộ lọc</a>
+                    </div>
+                </div>
+
+                <div th:if="${medicines.isEmpty()}" class="empty">
+                    <div class="empty-icon">💊</div>
+                    <p>Không có thuốc nào trong hệ thống.</p>
+                </div>
+
+                <table th:if="${!medicines.isEmpty()}">
+                    <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Tên thuốc</th>
+                        <th>Giá (VNĐ)</th>
+                        <th>Tồn kho</th>
+                        <th>Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="med, i : ${medicines}">
+                        <td><span class="row-num" th:text="${currentPage * 7 + i.index + 1}">1</span></td>
+                        <td><span class="primary" th:text="${med.name}">Paracetamol</span></td>
+                        <td><span class="price-tag" th:text="${#numbers.formatDecimal(med.price, 0, 'COMMA', 0, 'POINT')} + ' đ'">500 đ</span></td>
+                        <td>
+                            <span th:classappend="${med.stockQuantity > 500 ? 'stock-high' : (med.stockQuantity > 100 ? 'stock-medium' : 'stock-low')}"
+                                  class="stock-pill" th:text="${med.stockQuantity}">1000</span>
+                        </td>
+                        <td>
+                            <div class="action-group">
+                                <a th:href="@{/admin/medicines/edit/{id}(id=${med.id})}" class="btn btn-edit">✏ Sửa</a>
+                                <a th:href="@{/admin/medicines/delete/{id}(id=${med.id})}" class="btn btn-delete"
+                                   onclick="return confirm('Xác nhận xoá thuốc này?')">🗑 Xoá</a>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+
+                <div class="pagination" th:if="${totalPages > 1}">
+                    <div class="pagination-info" th:text="'Trang ' + (${currentPage} + 1) + ' / ' + ${totalPages}">Trang 1 / 1</div>
+                    <div class="page-links">
+                        <a th:if="${currentPage > 0}"
+                           th:href="@{/admin/medicines(page=${currentPage - 1}, keyword=${keyword})}">‹</a>
+                        <th:block th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
+                            <span th:if="${i == currentPage}" class="current" th:text="${i + 1}">1</span>
+                            <a th:if="${i != currentPage}"
+                               th:href="@{/admin/medicines(page=${i}, keyword=${keyword})}"
+                               th:text="${i + 1}">1</a>
+                        </th:block>
+                        <a th:if="${currentPage + 1 < totalPages}"
+                           th:href="@{/admin/medicines(page=${currentPage + 1}, keyword=${keyword})}">›</a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

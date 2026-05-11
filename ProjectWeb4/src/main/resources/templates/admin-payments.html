@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Quản lý Thanh toán — HealthCareVN</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:ital,wght@0,600;1,300&display=swap" rel="stylesheet">
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        :root{
+            --teal-600:#0F6E56;--teal-50:#E1F5EE;--teal-100:#9FE1CB;
+            --gray-50:#F1EFE8;--gray-100:#D3D1C7;--gray-400:#888780;--gray-800:#444441;--gray-900:#2C2C2A;
+            --amber-50:#FAEEDA;--amber-600:#854F0B;
+            --red-50:#FCEBEB;--red-400:#E24B4A;--red-600:#A32D2D;
+        }
+        body{font-family:'DM Sans',sans-serif;background:#f0f4f0;color:var(--gray-900);min-height:100vh}
+        .topbar{background:var(--teal-600);padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between}
+        .topbar-brand{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:600;color:#fff}
+        .topbar-nav a{color:rgba(255,255,255,.75);text-decoration:none;font-size:.88rem;font-weight:500;padding:6px 14px;border-radius:8px}
+        .topbar-nav a:hover,.topbar-nav a.active{color:#fff;background:rgba(255,255,255,.15)}
+        .topbar-right a{color:#fff;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);padding:6px 14px;border-radius:8px;text-decoration:none;font-size:.85rem}
+
+        .page{max-width:1100px;margin:0 auto;padding:2rem 1.5rem}
+        h1{font-family:'Fraunces',serif;font-size:1.7rem;margin-bottom:.25rem}
+        .sub{color:var(--gray-400);font-size:.9rem;margin-bottom:2rem}
+
+        .alert{padding:12px 16px;border-radius:9px;margin-bottom:1rem;font-size:.9rem}
+        .alert-success{background:var(--teal-50);color:var(--teal-600)}
+        .alert-error{background:var(--red-50);color:var(--red-600)}
+
+        .tabs{display:flex;gap:.5rem;margin-bottom:1.5rem}
+        .tab{padding:8px 20px;border-radius:9px;font-size:.88rem;font-weight:500;cursor:pointer;border:1.5px solid var(--gray-100);background:#fff;color:var(--gray-800);text-decoration:none}
+        .tab.active{background:var(--teal-600);color:#fff;border-color:var(--teal-600)}
+
+        .payment-card{background:#fff;border-radius:14px;border:1px solid var(--gray-100);margin-bottom:1rem;overflow:hidden}
+        .payment-header{padding:1.1rem 1.5rem;background:var(--gray-50);border-bottom:1px solid var(--gray-100);display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.75rem}
+        .patient-name{font-weight:600;font-size:1rem}
+        .patient-meta{font-size:.82rem;color:var(--gray-400);margin-top:3px}
+        .amount-chip{font-size:1.1rem;font-weight:700;color:var(--teal-600)}
+
+        .payment-body{display:grid;grid-template-columns:1fr auto;gap:1.5rem;padding:1.25rem 1.5rem;align-items:start}
+        .payment-info{}
+        .info-row{display:flex;gap:.5rem;align-items:baseline;margin-bottom:.4rem;font-size:.88rem}
+        .info-row .lbl{color:var(--gray-400);min-width:110px;font-size:.8rem}
+        .info-row .val{color:var(--gray-900);font-weight:500}
+
+        .qr-section{text-align:center}
+        .qr-section img{width:180px;height:180px;object-fit:contain;border-radius:10px;border:2px solid var(--teal-100)}
+        .qr-section p{font-size:.75rem;color:var(--gray-400);margin-top:.4rem}
+        .no-qr{width:180px;height:180px;border-radius:10px;border:2px dashed var(--gray-100);display:flex;align-items:center;justify-content:center;font-size:.82rem;color:var(--gray-400);text-align:center;padding:.5rem}
+
+        .payment-footer{padding:.9rem 1.5rem;border-top:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem}
+        .btn-confirm{background:var(--teal-600);color:#fff;border:none;padding:8px 18px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer;transition:.2s}
+        .btn-confirm:hover{background:#0a5c48}
+        .btn-reject{background:var(--red-50);color:var(--red-600);border:1.5px solid var(--red-400);padding:8px 18px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer;transition:.2s}
+        .btn-reject:hover{background:var(--red-400);color:#fff}
+        .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.78rem;font-weight:600}
+        .badge-pending{background:var(--amber-50);color:var(--amber-600)}
+        .badge-paid{background:var(--teal-50);color:var(--teal-600)}
+        .badge-failed{background:var(--red-50);color:var(--red-600)}
+
+        .empty-state{text-align:center;padding:4rem;color:var(--gray-400)}
+        .empty-icon{font-size:2.5rem;margin-bottom:.75rem}
+
+        /* Modal */
+        .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;align-items:center;justify-content:center}
+        .modal-overlay.open{display:flex}
+        .modal{background:#fff;border-radius:16px;padding:2rem;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,.18)}
+        .modal h2{font-family:'Fraunces',serif;font-size:1.15rem;margin-bottom:.4rem}
+        .modal p{font-size:.88rem;color:var(--gray-400);margin-bottom:1rem}
+        .modal label{display:block;font-size:.85rem;font-weight:500;margin-bottom:.4rem}
+        .modal textarea{width:100%;padding:10px 14px;border:1.5px solid var(--gray-100);border-radius:9px;font-family:'DM Sans',sans-serif;font-size:.88rem;resize:vertical;min-height:80px;outline:none}
+        .modal textarea:focus{border-color:var(--teal-600)}
+        .modal-actions{display:flex;gap:.6rem;justify-content:flex-end;margin-top:1rem}
+        .btn-modal-cancel{background:var(--gray-50);color:var(--gray-800);border:1px solid var(--gray-100);padding:8px 18px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.85rem;cursor:pointer}
+        .btn-modal-ok{background:var(--teal-600);color:#fff;border:none;padding:8px 18px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer}
+        .btn-modal-ok.danger{background:var(--red-600)}
+    </style>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-brand">HealthCareVN</div>
+    <nav class="topbar-nav">
+        <a th:href="@{/admin/medicines}">Thuốc</a>
+        <a th:href="@{/admin/payments}" class="active">Thanh toán</a>
+        <a th:href="@{/admin/statistics}">Thống kê</a>
+        <a th:href="@{/admin/dispense}">Cấp phát</a>
+    </nav>
+    <div class="topbar-right">
+        <a th:href="@{/logout}">Đăng xuất</a>
+    </div>
+</header>
+
+<div class="page">
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}"   class="alert alert-error"   th:text="${error}"></div>
+
+    <h1>Quản lý Thanh toán</h1>
+    <p class="sub">Xác nhận hoặc từ chối các đơn thanh toán bệnh nhân đã gửi ảnh chuyển khoản.</p>
+
+    <div class="tabs">
+        <a href="#pending" class="tab active" onclick="switchTab('pending',this)">
+            Chờ xác nhận
+            <span th:if="${!pendingPayments.isEmpty()}"
+                  style="background:#E24B4A;color:#fff;border-radius:50%;padding:1px 6px;font-size:.72rem;margin-left:4px"
+                  th:text="${pendingPayments.size()}">0</span>
+        </a>
+        <a href="#all" class="tab" onclick="switchTab('all',this)">Tất cả đang chờ</a>
+    </div>
+
+    <!-- Tab: đã upload QR, chờ xác nhận -->
+    <div id="tab-pending">
+        <div th:if="${pendingPayments.isEmpty()}" class="empty-state">
+            <div class="empty-icon">✅</div>
+            <p>Không có đơn nào đang chờ xác nhận.</p>
+        </div>
+
+        <div th:each="pmt : ${pendingPayments}" class="payment-card">
+            <div class="payment-header">
+                <div>
+                    <div class="patient-name" th:text="${pmt.medicalRecord.appointment.patient.name}">BN</div>
+                    <div class="patient-meta">
+                        BS. <span th:text="${pmt.medicalRecord.doctor.name}">Bác sĩ</span> ·
+                        <span th:text="${#temporals.format(pmt.medicalRecord.appointment.startAt, 'HH:mm dd/MM/yyyy')}">--</span>
+                    </div>
+                    <div class="patient-meta" th:text="'Chẩn đoán: ' + ${pmt.medicalRecord.diagnosis ?: '—'}">--</div>
+                </div>
+                <div class="amount-chip" th:text="${#numbers.formatDecimal(pmt.totalAmount,1,'COMMA',0,'POINT') + ' ₫'}">0 ₫</div>
+            </div>
+
+            <div class="payment-body">
+                <div class="payment-info">
+                    <div class="info-row">
+                        <span class="lbl">Mã thanh toán</span>
+                        <span class="val" th:text="'#' + ${pmt.id}">--</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="lbl">SĐT bệnh nhân</span>
+                        <span class="val" th:text="${pmt.medicalRecord.appointment.patient.phone ?: '—'}">--</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="lbl">Tạo lúc</span>
+                        <span class="val" th:text="${#temporals.format(pmt.createdAt,'HH:mm dd/MM/yyyy')}">--</span>
+                    </div>
+                    <div class="info-row" th:if="${pmt.adminNote != null}">
+                        <span class="lbl">Ghi chú</span>
+                        <span class="val" th:text="${pmt.adminNote}">--</span>
+                    </div>
+                </div>
+
+                <div class="qr-section">
+                    <img th:if="${pmt.qrImageUrl != null}" th:src="${pmt.qrImageUrl}" alt="QR chuyển khoản"
+                         style="cursor:pointer" th:onclick="|openImg('${pmt.qrImageUrl}')|"/>
+                    <div th:if="${pmt.qrImageUrl == null}" class="no-qr">Chưa có ảnh</div>
+                    <p th:if="${pmt.qrImageUrl != null}">Click để phóng to</p>
+                </div>
+            </div>
+
+            <div class="payment-footer">
+                <span class="badge badge-pending">⏳ Chờ xác nhận</span>
+                <div style="display:flex;gap:.6rem">
+                    <button class="btn-reject"
+                            th:onclick="|openRejectModal(${pmt.id})|">✕ Từ chối</button>
+                    <button class="btn-confirm"
+                            th:onclick="|openConfirmModal(${pmt.id})|">✓ Xác nhận đã nhận tiền</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: tất cả đang PENDING (chưa upload QR) -->
+    <div id="tab-all" style="display:none">
+        <div th:if="${allPending.isEmpty()}" class="empty-state">
+            <div class="empty-icon">✅</div><p>Không có đơn nào đang chờ.</p>
+        </div>
+        <div th:each="pmt : ${allPending}" class="payment-card">
+            <div class="payment-header">
+                <div>
+                    <div class="patient-name" th:text="${pmt.medicalRecord.appointment.patient.name}">BN</div>
+                    <div class="patient-meta">
+                        BS. <span th:text="${pmt.medicalRecord.doctor.name}">--</span> ·
+                        <span th:text="${#temporals.format(pmt.medicalRecord.appointment.startAt,'HH:mm dd/MM/yyyy')}">--</span>
+                    </div>
+                </div>
+                <div>
+                    <div class="amount-chip" th:text="${#numbers.formatDecimal(pmt.totalAmount,1,'COMMA',0,'POINT') + ' ₫'}">0 ₫</div>
+                    <div style="margin-top:.4rem">
+                        <span th:if="${pmt.qrImageUrl == null}" class="badge badge-pending">Chưa upload QR</span>
+                        <span th:if="${pmt.qrImageUrl != null}" class="badge" style="background:#E6F1FB;color:#185FA5">Đã upload QR</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xác nhận -->
+<div class="modal-overlay" id="confirmModal">
+    <div class="modal">
+        <h2>Xác nhận đã nhận tiền</h2>
+        <p>Hành động này sẽ đánh dấu đơn thanh toán là PAID và không thể hoàn tác.</p>
+        <form id="confirmForm" method="post">
+            <label for="confirmNote">Ghi chú (tuỳ chọn)</label>
+            <textarea id="confirmNote" name="adminNote" placeholder="Đã kiểm tra chuyển khoản thành công..."></textarea>
+            <div class="modal-actions">
+                <button type="button" class="btn-modal-cancel" onclick="closeConfirmModal()">Huỷ</button>
+                <button type="submit" class="btn-modal-ok">✓ Xác nhận</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal từ chối -->
+<div class="modal-overlay" id="rejectModal">
+    <div class="modal">
+        <h2>Từ chối thanh toán</h2>
+        <p>Bệnh nhân sẽ được thông báo và cần liên hệ lại quầy lễ tân.</p>
+        <form id="rejectForm" method="post">
+            <label>Lý do từ chối <span style="color:var(--red-600)">*</span></label>
+            <textarea name="adminNote" required placeholder="Ví dụ: Số tiền chuyển khoản không khớp..."></textarea>
+            <div class="modal-actions">
+                <button type="button" class="btn-modal-cancel" onclick="closeRejectModal()">Huỷ</button>
+                <button type="submit" class="btn-modal-ok danger">✕ Từ chối</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Lightbox ảnh QR -->
+<div id="lightbox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9999;align-items:center;justify-content:center;cursor:pointer" onclick="this.style.display='none'">
+    <img id="lightbox-img" src="" style="max-width:90vw;max-height:90vh;border-radius:12px"/>
+</div>
+
+<script>
+    function switchTab(tab, el) {
+        document.getElementById('tab-pending').style.display = tab === 'pending' ? '' : 'none';
+        document.getElementById('tab-all').style.display     = tab === 'all'     ? '' : 'none';
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    function openConfirmModal(id) {
+        document.getElementById('confirmForm').action = '/admin/payments/' + id + '/confirm';
+        document.getElementById('confirmNote').value  = '';
+        document.getElementById('confirmModal').classList.add('open');
+    }
+    function closeConfirmModal() { document.getElementById('confirmModal').classList.remove('open'); }
+
+    function openRejectModal(id) {
+        document.getElementById('rejectForm').action = '/admin/payments/' + id + '/reject';
+        document.getElementById('rejectModal').classList.add('open');
+    }
+    function closeRejectModal() { document.getElementById('rejectModal').classList.remove('open'); }
+
+    function openImg(url) {
+        const lb = document.getElementById('lightbox');
+        document.getElementById('lightbox-img').src = url;
+        lb.style.display = 'flex';
+    }
+
+    // close modals on backdrop click
+    ['confirmModal','rejectModal'].forEach(id => {
+        document.getElementById(id).addEventListener('click', function(e){ if(e.target===this) this.classList.remove('open'); });
+    });
+</script>
+</body>
+</html>

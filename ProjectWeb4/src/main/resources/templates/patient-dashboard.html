@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <title>Dashboard Bệnh nhân — HealthCareVN</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --teal-50: #E1F5EE; --teal-100: #9FE1CB;
+            --teal-400: #1D9E75; --teal-600: #0F6E56; --teal-800: #085041;
+            --gray-50: #F1EFE8; --gray-100: #D3D1C7; --gray-400: #888780;
+            --gray-600: #5F5E5A; --gray-800: #444441; --gray-900: #2C2C2A;
+            --amber-50: #FAEEDA; --amber-400: #BA7517; --amber-600: #854F0B;
+            --blue-50: #E6F1FB; --blue-400: #378ADD; --blue-600: #185FA5;
+            --red-50: #FCEBEB; --red-400: #E24B4A; --red-600: #A32D2D;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: #f0f4f0; color: var(--gray-900); min-height: 100vh; }
+
+        .topbar { background: var(--teal-600); padding: 0 2rem; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+        .topbar-brand { font-family: 'Fraunces', serif; font-size: 1.15rem; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px; }
+        .topbar-brand svg { width: 20px; height: 20px; fill: #fff; }
+        .topbar-nav { display: flex; gap: 4px; }
+        .topbar-nav a { color: rgba(255,255,255,0.75); text-decoration: none; font-size: 0.88rem; font-weight: 500; padding: 6px 14px; border-radius: 8px; transition: all 0.2s; }
+        .topbar-nav a:hover, .topbar-nav a.active { color: #fff; background: rgba(255,255,255,0.15); }
+        .topbar-right { display: flex; align-items: center; gap: 12px; }
+        .topbar-user { color: rgba(255,255,255,0.85); font-size: 0.88rem; }
+        .btn-logout { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); padding: 6px 14px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; cursor: pointer; text-decoration: none; transition: background 0.2s; }
+        .btn-logout:hover { background: rgba(255,255,255,0.25); }
+
+        .page { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+        .welcome-banner { background: linear-gradient(120deg, var(--teal-600), var(--teal-800)); border-radius: 16px; padding: 1.75rem 2rem; color: #fff; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; overflow: hidden; position: relative; }
+        .welcome-banner::after { content: '🏥'; position: absolute; right: 1.5rem; top: 50%; transform: translateY(-50%); font-size: 3.5rem; opacity: 0.15; }
+        .welcome-banner h1 { font-family: 'Fraunces', serif; font-size: 1.5rem; font-weight: 600; margin-bottom: 0.3rem; }
+        .welcome-banner p { font-size: 0.9rem; opacity: 0.8; }
+        .btn-profile { background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.4); padding: 8px 18px; border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 0.88rem; font-weight: 500; text-decoration: none; white-space: nowrap; transition: background 0.2s; flex-shrink: 0; }
+        .btn-profile:hover { background: rgba(255,255,255,0.3); }
+
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-card { background: #fff; border-radius: 14px; padding: 1.25rem 1.5rem; border: 1px solid var(--gray-100); }
+        .stat-label { font-size: 0.78rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; color: var(--gray-400); margin-bottom: 0.5rem; }
+        .stat-value { font-size: 1.8rem; font-weight: 600; color: var(--gray-900); line-height: 1; }
+        .stat-card.teal .stat-value { color: var(--teal-600); }
+        .stat-card.amber .stat-value { color: var(--amber-600); }
+        .stat-card.blue .stat-value { color: var(--blue-600); }
+
+        .alert-success { background: var(--teal-50); color: var(--teal-600); padding: 12px 16px; border-radius: 10px; margin-bottom: 1rem; font-size: .9rem; }
+        .alert-error   { background: var(--red-50);  color: var(--red-600);  padding: 12px 16px; border-radius: 10px; margin-bottom: 1rem; font-size: .9rem; }
+
+        .table-card { background: #fff; border-radius: 14px; border: 1px solid var(--gray-100); overflow: hidden; }
+        .table-header { padding: 1.25rem 1.5rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--gray-100); }
+        .table-header h2 { font-size: 1rem; font-weight: 600; color: var(--gray-900); }
+        table { width: 100%; border-collapse: collapse; }
+        thead th { padding: 0.75rem 1.25rem; text-align: left; font-size: 0.78rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; color: var(--gray-400); background: var(--gray-50); border-bottom: 1px solid var(--gray-100); }
+        tbody tr { border-bottom: 1px solid var(--gray-50); transition: background 0.15s; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: var(--gray-50); }
+        td { padding: 0.9rem 1.25rem; font-size: 0.9rem; color: var(--gray-800); vertical-align: middle; }
+
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
+        .badge-scheduled   { background: var(--blue-50);  color: var(--blue-600); }
+        .badge-in_progress { background: var(--amber-50); color: var(--amber-600); }
+        .badge-completed   { background: var(--teal-50);  color: var(--teal-600); }
+        .badge-cancelled   { background: var(--red-50);   color: var(--red-600); }
+        .badge-pending     { background: var(--amber-50); color: var(--amber-600); }
+
+        .btn-cancel { background: var(--red-50); color: var(--red-600); border: none; padding: 5px 12px; border-radius: 7px; font-size: .82rem; font-weight: 500; cursor: pointer; }
+        .btn-cancel:hover { background: var(--red-400); color: #fff; }
+
+        .btn-pay { display: inline-block; background: var(--teal-600); color: #fff; border: none; padding: 5px 12px; border-radius: 7px; font-size: .82rem; font-weight: 500; text-decoration: none; cursor: pointer; transition: background .2s; margin-top: 4px; }
+        .btn-pay:hover { background: #0a5c48; }
+        .btn-pay.paid { background: var(--blue-50); color: var(--blue-600); }
+        .btn-pay.paid:hover { background: #d0e5f8; }
+
+        .badge-pay-pending { background: var(--amber-50); color: var(--amber-600); padding: 3px 8px; border-radius: 20px; font-size: .75rem; font-weight: 600; }
+        .badge-pay-paid    { background: var(--teal-50);  color: var(--teal-600);  padding: 3px 8px; border-radius: 20px; font-size: .75rem; font-weight: 600; }
+        .badge-pay-failed  { background: var(--red-50);   color: var(--red-600);   padding: 3px 8px; border-radius: 20px; font-size: .75rem; font-weight: 600; }
+
+        .empty-state { padding: 3rem; text-align: center; color: var(--gray-400); font-size: 0.95rem; }
+        .empty-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+    </style>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-brand">
+        <svg viewBox="0 0 24 24"><path d="M12 2a1 1 0 0 1 1 1v7h7a1 1 0 0 1 0 2h-7v7a1 1 0 0 1-2 0v-7H4a1 1 0 0 1 0-2h7V3a1 1 0 0 1 1-1z"/></svg>
+        HealthCareVN
+    </div>
+    <nav class="topbar-nav">
+        <a href="#" class="active">Lịch hẹn</a>
+        <a th:href="@{/patients/records}">Hồ sơ y tế</a>
+        <a th:href="@{/profile}">Hồ sơ</a>
+    </nav>
+    <div class="topbar-right">
+        <span class="topbar-user" th:text="${user.name}">Bệnh nhân</span>
+        <a class="btn-logout" th:href="@{/logout}">Đăng xuất</a>
+    </div>
+</header>
+
+<div class="page">
+
+    <div th:if="${success}" class="alert-success" th:text="${success}"></div>
+    <div th:if="${error}"   class="alert-error"   th:text="${error}"></div>
+
+    <div class="welcome-banner">
+        <div>
+            <h1>Xin chào, <span th:text="${user.name}">Bệnh nhân</span>!</h1>
+            <p>Theo dõi lịch khám và hồ sơ sức khỏe của bạn ngay tại đây.</p>
+        </div>
+        <a th:href="@{/profile}" class="btn-profile">Cập nhật hồ sơ →</a>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-card teal">
+            <div class="stat-label">Tổng lịch hẹn</div>
+            <div class="stat-value" th:text="${appointments.size()}">0</div>
+        </div>
+        <div class="stat-card blue">
+            <div class="stat-label">Sắp tới</div>
+            <div class="stat-value" th:text="${#lists.size(appointments.?[status == 'scheduled'])}">0</div>
+        </div>
+        <div class="stat-card amber">
+            <div class="stat-label">Đang khám</div>
+            <div class="stat-value" th:text="${#lists.size(appointments.?[status == 'in_progress'])}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Đã hoàn thành</div>
+            <div class="stat-value" th:text="${#lists.size(appointments.?[status == 'completed'])}">0</div>
+        </div>
+    </div>
+
+    <div class="table-card">
+        <div class="table-header">
+            <h2>Lịch sử khám bệnh</h2>
+            <a th:href="@{/patients/book}"
+               style="background:var(--teal-600);color:#fff;padding:8px 16px;border-radius:8px;text-decoration:none;font-size:.85rem;font-weight:500">
+                + Đặt lịch mới
+            </a>
+        </div>
+
+        <div th:if="${appointments.isEmpty()}" class="empty-state">
+            <div class="empty-icon">📋</div>
+            <p>Bạn chưa có lịch hẹn nào.</p>
+        </div>
+
+        <table th:if="${!appointments.isEmpty()}">
+            <thead>
+            <tr>
+                <th>#</th>
+                <th>Bác sĩ</th>
+                <th>Chuyên khoa</th>
+                <th>Thời gian</th>
+                <th>Lý do khám</th>
+                <th>Trạng thái</th>
+                <th>Thanh toán</th>
+                <th>Thao tác</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="appt, i : ${appointments}">
+                <td th:text="${i.index + 1}">1</td>
+                <td th:text="${appt.doctor.name}">Bác sĩ</td>
+                <td th:text="${appt.doctor.specialty != null ? appt.doctor.specialty : '—'}">Nội khoa</td>
+                <td th:text="${#temporals.format(appt.startAt, 'dd/MM/yyyy HH:mm')}">--</td>
+                <td th:text="${appt.reason != null ? appt.reason : '—'}">--</td>
+                <td>
+                    <span th:classappend="'badge-' + ${appt.status.toLowerCase()}"
+                          class="badge"
+                          th:text="${appt.status}">scheduled</span>
+                </td>
+
+                <!-- ── Cột Thanh toán: dùng paymentMap thay vì appt.medicalRecord ── -->
+                <td>
+                    <th:block th:if="${appt.status == 'completed'}">
+                        <!-- Lấy payment từ map bằng appointmentId -->
+                        <th:block th:with="payment=${paymentMap[appt.id]}">
+                            <th:block th:if="${payment != null}">
+                                <span th:if="${payment.status == 'PENDING'}" class="badge-pay-pending">⏳ Chờ TT</span>
+                                <span th:if="${payment.status == 'PAID'}"    class="badge-pay-paid">✓ Đã TT</span>
+                                <span th:if="${payment.status == 'FAILED'}"  class="badge-pay-failed">✕ Từ chối</span>
+                                <br/>
+                                <a th:href="@{/payments/{id}(id=${payment.id})}"
+                                   th:classappend="${payment.status == 'PAID' ? 'paid' : ''}"
+                                   class="btn-pay">
+                                    <span th:if="${payment.status == 'PENDING'}">Thanh toán</span>
+                                    <span th:if="${payment.status == 'PAID'}">Hóa đơn</span>
+                                    <span th:if="${payment.status == 'FAILED'}">Xem chi tiết</span>
+                                </a>
+                            </th:block>
+                            <span th:if="${payment == null}"
+                                  style="color:var(--gray-400);font-size:.82rem">—</span>
+                        </th:block>
+                    </th:block>
+                    <span th:if="${appt.status != 'completed'}"
+                          style="color:var(--gray-400);font-size:.82rem">—</span>
+                </td>
+
+                <td>
+                    <form th:if="${appt.status == 'scheduled' or appt.status == 'pending'}"
+                          th:action="@{/patients/appointments/{id}/cancel(id=${appt.id})}"
+                          method="post"
+                          onsubmit="return confirm('Bạn có chắc muốn hủy lịch này?')">
+                        <button type="submit" class="btn-cancel">Hủy lịch</button>
+                    </form>
+                    <span th:if="${appt.status != 'scheduled' and appt.status != 'pending'}"
+                          style="color:var(--gray-400);font-size:.82rem">—</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+</body>
+</html>
